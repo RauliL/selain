@@ -206,6 +206,12 @@ namespace selain::ui
      */
     const Tab* get_current_tab() const;
 
+    /**
+     * Returns numerical index of the current tab, or `std::nullopt` if there
+     * are no tabs open at the moment.
+     */
+    std::optional<int> get_current_tab_index() const;
+
     void set_current_tab(const Glib::RefPtr<Tab>& tab);
 
     /**
@@ -297,9 +303,6 @@ namespace selain::ui
      * signal handlers so MainWindow is not destroyed mid-callback.
      */
     void schedule_close();
-
-    void next_tab();
-    void prev_tab();
 
     /**
      * Returns the number of open tabs.

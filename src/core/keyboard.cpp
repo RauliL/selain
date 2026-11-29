@@ -124,8 +124,10 @@ namespace selain::keyboard
     bind("T", "view-list");
     bind("x", "quit");
     bind("X", "open-closed-tab");
-    bind("J", "tab-prev");
-    bind("K", "tab-next");
+    bind("J", "tab prev");
+    bind("gT", "tab prev");
+    bind("K", "tab next");
+    bind("gt", "tab next");
     bind("~1", "tab 1");
     bind("~2", "tab 2");
     bind("~3", "tab 3");
@@ -136,6 +138,8 @@ namespace selain::keyboard
     bind("~8", "tab 8");
     bind("~9", "tab 9");
     bind("~0", "tab 10");
+    bind("g0", "tab first");
+    bind("g$", "tab last");
 
     // Split management (Vim Ctrl-W).
     bind("^ws", "split");

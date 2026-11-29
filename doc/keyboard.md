@@ -21,10 +21,12 @@ shortcuts can be customized with `:bind` and `:unbind` commands.
 |`T`              |Open searchable view list.          |
 |`x`              |Close current tab.                  |
 |`X`              |Reopen most recently closed tab layout (multi-level undo).|
-|`J`              |Switch to previous tab.             |
-|`K`              |Switch to next tab.                 |
+|`J`, `gT`        |Switch to previous tab.             |
+|`K`, `gt`        |Switch to next tab.                 |
 |`Alt-1` … `Alt-9`|Switch to tab 1–9.                  |
 |`Alt-0`          |Switch to tab 10.                   |
+|`g0`             |Switch to first tab.                |
+|`g$`             |Switch to last tab.                 |
 
 ## Split management
 

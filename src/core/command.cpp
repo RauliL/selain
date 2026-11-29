@@ -445,16 +445,6 @@ namespace selain::command
       cmd_tab
     },
     {
-      "tab-next", { "tn" },
-      "Switches to next tab.",
-      window_method(&ui::MainWindow::next_tab)
-    },
-    {
-      "tab-prev", { "tp" },
-      "Switches to previous tab.",
-      window_method(&ui::MainWindow::prev_tab)
-    },
-    {
       "unbind", {},
       "Remove keyboard binding.",
       cmd_unbind
@@ -1180,11 +1170,47 @@ cmd_tab(
 {
   int number = -1;
 
-  if (const auto error = require_int_arg("tab number", args, number))
+  args = selain::utils::string::trim(args);
+
+  if (args == "next")
   {
-    finish(callback, error);
-    return;
+    if (const auto index = window.get_current_tab_index())
+    {
+      if (*index == window.get_tab_count() - 1)
+      {
+        number = 1;
+      } else {
+        number = *index + 2;
+      }
+    }
   }
+  else if (args == "prev")
+  {
+    if (const auto index = window.get_current_tab_index())
+    {
+      if (*index == 0)
+      {
+        number = window.get_tab_count();
+      } else {
+        number = *index;
+      }
+    }
+  }
+  else if (args == "first")
+  {
+    number = 1;
+  }
+  else if (args == "last")
+  {
+    number = window.get_tab_count();
+  } else {
+    if (const auto error = require_int_arg("tab number", args, number))
+    {
+      finish(callback, error);
+      return;
+    }
+  }
+
   if (number < 1)
   {
     finish(callback, "Invalid tab number.");

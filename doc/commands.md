@@ -44,8 +44,6 @@ Selain currently supports following commands:
 |`:split-focus`|`:spf`  |Changes focus of splitted view.        |
 |`:stop`       |`:s`    |Stops page from loading content.       |
 |`:tab`        |`:t`    |Switches to tab given as 1-based index.|
-|`:tab-next`   |`:tn`   |Switches to next tab.                  |
-|`:tab-prev`   |`:tp`   |Switches to previous tab.              |
 |`:unbind`     |        |Remove keyboard binding.               |
 |`:userscripts-reload`|`:usr`|Reloads userscripts from disk.      |
 |`:version`    |`:ve`   |Displays version number of the browser.|

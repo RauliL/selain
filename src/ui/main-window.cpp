@@ -337,22 +337,6 @@ namespace selain::ui
   }
 
   Tab*
-  MainWindow::get_current_tab()
-  {
-    const auto index = m_notebook.get_current_page();
-
-    return index >= 0 ? get_nth_tab(index) : nullptr;
-  }
-
-  const Tab*
-  MainWindow::get_current_tab() const
-  {
-    const auto index = m_notebook.get_current_page();
-
-    return index >= 0 ? get_nth_tab(index) : nullptr;
-  }
-
-  Tab*
   MainWindow::get_nth_tab(int index)
   {
     const auto widget = m_notebook.get_nth_page(index);
@@ -692,6 +676,35 @@ namespace selain::ui
     }
   }
 
+  Tab*
+  MainWindow::get_current_tab()
+  {
+    const auto index = m_notebook.get_current_page();
+
+    return index >= 0 ? get_nth_tab(index) : nullptr;
+  }
+
+  const Tab*
+  MainWindow::get_current_tab() const
+  {
+    const auto index = m_notebook.get_current_page();
+
+    return index >= 0 ? get_nth_tab(index) : nullptr;
+  }
+
+  std::optional<int>
+  MainWindow::get_current_tab_index() const
+  {
+    const auto index = m_notebook.get_current_page();
+
+    if (index < 0)
+    {
+      return std::nullopt;
+    }
+
+    return index;
+  }
+
   void
   MainWindow::set_current_tab(const Glib::RefPtr<Tab>& tab)
   {
@@ -705,18 +718,6 @@ namespace selain::ui
     {
       m_notebook.set_current_page(index);
     }
-  }
-
-  void
-  MainWindow::next_tab()
-  {
-    m_notebook.next_page();
-  }
-
-  void
-  MainWindow::prev_tab()
-  {
-    m_notebook.prev_page();
   }
 
   int
@@ -901,11 +902,11 @@ namespace selain::ui
   {
     if (dy > 0.0)
     {
-      next_tab();
+      m_notebook.next_page();
     }
     else if (dy < 0.0)
     {
-      prev_tab();
+      m_notebook.prev_page();
     }
 
     return true;

@@ -23,6 +23,7 @@
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
+#include "selain/core/bookmark-manager.hpp"
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -1127,14 +1128,20 @@ cmd_set(
     const auto name = trim(args.substr(0, index));
     const auto value = trim(args.substr(index + 1));
 
-    finish(callback, selain::setting::set(window, name, value));
+    finish(
+      callback,
+      selain::setting::set(window.get_application(), name, value)
+    );
     return;
   }
   if (!selain::utils::string::is_blank(args))
   {
     const auto name = trim(args);
 
-    if (const auto value = selain::setting::get(window, name))
+    if (const auto value = selain::setting::get(
+      window.get_application(),
+      name
+    ))
     {
       window.show_info(std::format("  {}={}", name.raw(), value->raw()));
       finish(callback);
@@ -1442,7 +1449,7 @@ cmd_history(
   selain::command::result_callback_type callback
 )
 {
-  const auto history = window.history_manager();
+  const auto& history = window.get_application().get_history_manager();
 
   if (!history)
   {
@@ -1532,7 +1539,7 @@ cmd_history_clear(
     return;
   }
 
-  const auto history = window.history_manager();
+  const auto& history = window.get_application().get_history_manager();
 
   if (!history)
   {
@@ -1629,6 +1636,7 @@ show_bookmarks(
 
 static void
 open_bookmarks(
+  const Glib::RefPtr<selain::BookmarkManager>& manager,
   selain::ui::MainWindow& window,
   selain::ui::Tab& tab,
   bool new_tab,
@@ -1676,14 +1684,15 @@ open_bookmarks(
 
   if (keywords.empty())
   {
-    window.bookmark_manager()->list(std::move(on_result));
+    manager->list(std::move(on_result));
   } else {
-    window.bookmark_manager()->search(keywords, std::move(on_result));
+    manager->search(keywords, std::move(on_result));
   }
 }
 
 static void
 add_current_page(
+  const Glib::RefPtr<selain::BookmarkManager>& manager,
   selain::ui::MainWindow& window,
   selain::ui::Tab& tab,
   const std::vector<Glib::ustring>& tags,
@@ -1711,7 +1720,7 @@ add_current_page(
     }
   }
 
-  window.bookmark_manager()->add(
+  manager->add(
     *uri,
     title,
     tags,
@@ -1744,7 +1753,7 @@ cmd_bookmark(
   selain::command::result_callback_type callback
 )
 {
-  const auto manager = window.bookmark_manager();
+  const auto& manager = window.get_application().get_bookmark_manager();
   const auto options = parse_bookmark_options(args);
 
   if (!options)
@@ -1761,17 +1770,23 @@ cmd_bookmark(
 
   if (options->mode == BookmarkMode::ADD)
   {
-    add_current_page(window, tab, options->tokens, std::move(callback));
-    return;
+    add_current_page(
+      manager,
+      window,
+      tab,
+      options->tokens,
+      std::move(callback)
+    );
+  } else {
+    open_bookmarks(
+      manager,
+      window,
+      tab,
+      options->new_tab,
+      options->tokens,
+      std::move(callback)
+    );
   }
-
-  open_bookmarks(
-    window,
-    tab,
-    options->new_tab,
-    options->tokens,
-    std::move(callback)
-  );
 }
 
 static void
@@ -1885,7 +1900,7 @@ fill_login_entry(
   selain::command::result_callback_type callback
 )
 {
-  window.password_manager()->fetch(
+  window.get_application().get_password_manager()->fetch(
     entry,
     [&window, tab, mode, callback = std::move(callback)](
       const std::optional<selain::PasswordManager::Entry>& secret,
@@ -2032,7 +2047,7 @@ cmd_login(
 )
 {
   const auto mode = parse_login_fill_mode(args);
-  const auto manager = window.password_manager();
+  const auto& manager = window.get_application().get_password_manager();
   const auto host = tab.get_host();
 
   if (!mode)

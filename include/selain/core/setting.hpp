@@ -25,7 +25,7 @@
  */
 #pragma once
 
-#include <selain/ui/main-window.hpp>
+#include <selain/application.hpp>
 
 namespace selain::setting
 {
@@ -36,7 +36,7 @@ namespace selain::setting
    * does not exist.
    */
   std::optional<Glib::ustring> get(
-    ui::MainWindow& window,
+    const Application& application,
     const Glib::ustring& key
   );
 
@@ -48,7 +48,7 @@ namespace selain::setting
    * is returned instead.
    */
   set_result_type set(
-    ui::MainWindow& window,
+    Application& application,
     const Glib::ustring& key,
     const Glib::ustring& value
   );

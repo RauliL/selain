@@ -25,15 +25,7 @@
  */
 #include <algorithm>
 
-#include <selain/config.hpp>
-
 #include <selain/core/setting.hpp>
-#if defined(SELAIN_ENABLE_BUKU_INTEGRATION)
-# include <selain/integration/buku.hpp>
-#endif
-#if defined(SELAIN_ENABLE_PASS_INTEGRATION)
-# include <selain/integration/pass.hpp>
-#endif
 #include <selain/ui/main-window.hpp>
 #include <selain/ui/view.hpp>
 #include <selain/utils/string.hpp>
@@ -45,21 +37,13 @@ namespace selain::ui
   static constexpr int DEFAULT_HEIGHT = 480;
   static constexpr int SESSION_SAVE_DEBOUNCE_MS = 750;
 
-  MainWindow::MainWindow()
+  MainWindow::MainWindow(Application* application)
     : Gtk::Window()
-    , m_web_context(webkit::Context::create())
-    , m_web_settings(webkit::Settings::create())
+    , m_application(application)
     , m_mode(Mode::NORMAL)
     , m_box(Gtk::Orientation::VERTICAL)
     , m_command_entry_key_controller(Gtk::EventControllerKey::create())
   {
-#if defined(SELAIN_ENABLE_BUKU_INTEGRATION)
-    m_bookmark_manager = integration::buku::BookmarkManager::create();
-#endif
-#if defined(SELAIN_ENABLE_PASS_INTEGRATION)
-    m_password_manager = integration::pass::PasswordManager::create();
-#endif
-    m_history_manager = HistoryManager::create();
     m_closed_tabs = ClosedTabStore::load();
     if (static_cast<int>(m_closed_tabs.size()) > MAX_CLOSED_TABS)
     {
@@ -233,7 +217,7 @@ namespace selain::ui
     View* view,
     const Glib::ustring& message,
     bool sensitive,
-    prompt_callback_type on_submit
+    const Prompt::callback_type& on_submit
   )
   {
     if (!view || !on_submit)
@@ -241,7 +225,7 @@ namespace selain::ui
       return;
     }
 
-    m_prompt = PromptRequest{
+    m_prompt = Prompt{
       .view = view,
       .message = message,
       .sensitive = sensitive,
@@ -356,7 +340,10 @@ namespace selain::ui
   MainWindow::open_tab(const Glib::ustring& uri, bool focus)
   {
     const auto tab = Glib::make_refptr_for_instance<Tab>(
-      new Tab(m_web_context, m_web_settings)
+      new Tab(
+        m_application->get_web_context(),
+        m_application->get_web_settings()
+      )
     );
     const auto scroll_controller = Gtk::EventControllerScroll::create();
 
@@ -398,7 +385,7 @@ namespace selain::ui
 
       return nullptr;
     }
-    if (const auto setting = setting::get(*this, "search-engine"))
+    if (const auto setting = setting::get(*m_application, "search-engine"))
     {
       return open_tab(utils::url::build_search_uri(*setting, query), focus);
     }
@@ -786,9 +773,9 @@ namespace selain::ui
         tab->collect_history_uris(uris);
       }
     }
-    if (m_history_manager)
+    if (const auto manager = m_application->get_history_manager())
     {
-      const auto persisted = m_history_manager->list_uris();
+      const auto persisted = manager->list_uris();
 
       uris.insert(std::end(uris), std::begin(persisted), std::end(persisted));
     }
@@ -800,9 +787,11 @@ namespace selain::ui
   }
 
   bool
-  MainWindow::on_command_entry_key_pressed(guint keyval,
-                                           guint,
-                                           Gdk::ModifierType state)
+  MainWindow::on_command_entry_key_pressed(
+    guint keyval,
+    guint,
+    Gdk::ModifierType state
+  )
   {
     if (keyval == GDK_KEY_Escape)
     {

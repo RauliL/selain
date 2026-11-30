@@ -394,7 +394,10 @@ namespace selain::ui
 
     if (const auto window = view->get_main_window())
     {
-      if (const auto setting = setting::get(*window, "search-engine"))
+      if (const auto setting = setting::get(
+        window->get_application(),
+        "search-engine"
+      ))
       {
         if (const auto host = utils::url::get_host(*setting))
         {
@@ -558,7 +561,7 @@ namespace selain::ui
     }
     if (const auto window = view->get_main_window())
     {
-      if (const auto manager = window->bookmark_manager())
+      if (const auto manager = window->get_application().get_bookmark_manager())
       {
         const Glib::ustring bookmark_title = (
           title && *title ? title : uri

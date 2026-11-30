@@ -23,16 +23,22 @@
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
+#include "selain/core/history-manager.hpp"
 #include <cstdlib>
 #include <format>
 #include <iostream>
 
-#include <selain/application.hpp>
 #include <selain/config.hpp>
 #include <selain/core/keyboard.hpp>
 #include <selain/core/session.hpp>
 #include <selain/core/setting.hpp>
 #include <selain/core/theme.hpp>
+#if defined(SELAIN_ENABLE_BUKU_INTEGRATION)
+# include <selain/integration/buku.hpp>
+#endif
+#if defined(SELAIN_ENABLE_PASS_INTEGRATION)
+# include <selain/integration/pass.hpp>
+#endif
 #include <selain/ui/main-window.hpp>
 #include <selain/utils/url.hpp>
 
@@ -49,6 +55,15 @@ namespace selain
         "dev.rauli.selain",
         Gio::Application::Flags::HANDLES_COMMAND_LINE
       )
+#if defined(SELAIN_ENABLE_BUKU_INTEGRATION)
+    , m_bookmark_manager(integration::buku::BookmarkManager::create())
+#endif
+#if defined(SELAIN_ENABLE_PASS_INTEGRATION)
+    , m_password_manager(integration::pass::PasswordManager::create())
+#endif
+    , m_history_manager(HistoryManager::create())
+    , m_web_context(webkit::Context::create())
+    , m_web_settings(webkit::Settings::create())
   {
     add_main_option_entry(
       Gio::Application::OptionType::BOOL,
@@ -69,7 +84,7 @@ namespace selain
 
     if (windows.empty())
     {
-      const auto window = Gtk::make_managed<ui::MainWindow>();
+      const auto window = Gtk::make_managed<ui::MainWindow>(this);
 
       add_window(*window);
 
@@ -164,7 +179,7 @@ namespace selain
       }
       if (!restored)
       {
-        if (const auto homepage = setting::get(*window, "homepage"))
+        if (const auto homepage = setting::get(*this, "homepage"))
         {
           window->open_tab(*homepage);
         }

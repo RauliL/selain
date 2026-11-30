@@ -23,6 +23,7 @@
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
+#include "selain/application.hpp"
 #include <format>
 
 #include <glibmm/ustring_hash.h>
@@ -53,14 +54,14 @@ namespace selain::setting
     /**
       * Returns value of the setting.
       */
-    virtual Glib::ustring get(ui::MainWindow& window) const = 0;
+    virtual Glib::ustring get(const Application& application) const = 0;
 
     /**
       * Attempts to set new value for the setting. Returns `true` if it was
       * successful and `false` if the new value for setting was somehow invalid.
       */
     virtual set_result_type set(
-      ui::MainWindow& window,
+      Application& application,
       const Glib::ustring& new_value
     ) = 0;
   };
@@ -72,13 +73,13 @@ namespace selain::setting
     explicit StringSetting(const Glib::ustring& initial)
       : value(initial) {}
 
-    Glib::ustring get(ui::MainWindow&) const override
+    Glib::ustring get(const Application&) const override
     {
       return value;
     }
 
     set_result_type set(
-      ui::MainWindow&,
+      Application&,
       const Glib::ustring& new_value
     ) override
     {
@@ -100,13 +101,13 @@ namespace selain::setting
       : getter(getter_)
       , setter(setter_) {}
 
-    Glib::ustring get(ui::MainWindow&) const override
+    Glib::ustring get(const Application&) const override
     {
       return getter() ? "true" : "false";
     }
 
     set_result_type set(
-      ui::MainWindow&,
+      Application&,
       const Glib::ustring& new_value
     ) override
     {
@@ -129,19 +130,19 @@ namespace selain::setting
 
   struct HistoryEnabledSetting : Setting
   {
-    Glib::ustring get(ui::MainWindow& window) const override
+    Glib::ustring get(const Application& application) const override
     {
-      const auto history = window.history_manager();
+      const auto history = application.get_history_manager();
 
       return history && history->is_enabled() ? "true" : "false";
     }
 
     set_result_type set(
-      ui::MainWindow& window,
+      Application& application,
       const Glib::ustring& new_value
     ) override
     {
-      const auto history = window.history_manager();
+      const auto& history = application.get_history_manager();
 
       if (!history)
       {
@@ -177,13 +178,13 @@ namespace selain::setting
     explicit WebKitBoolSetting(const Glib::ustring& name)
       : WebKitSetting(name) {}
 
-    Glib::ustring get(ui::MainWindow& window) const override
+    Glib::ustring get(const Application& application) const override
     {
-      return window.web_settings()->get_bool(name) ? "true" : "false";
+      return application.get_web_settings()->get_bool(name) ? "true" : "false";
     }
 
     set_result_type set(
-      ui::MainWindow& window,
+      Application& application,
       const Glib::ustring& new_value
     ) override
     {
@@ -199,7 +200,7 @@ namespace selain::setting
       } else {
         return std::format("{} is not valid boolean value.", new_value.raw());
       }
-      window.web_settings()->set(name, value);
+      application.get_web_settings()->set(name, value);
 
       return std::nullopt;
     }
@@ -210,13 +211,13 @@ namespace selain::setting
     explicit WebKitIntSetting(const Glib::ustring& name)
       : WebKitSetting(name) {}
 
-    Glib::ustring get(ui::MainWindow& window) const override
+    Glib::ustring get(const Application& application) const override
     {
-      return std::to_string(window.web_settings()->get_int(name));
+      return std::to_string(application.get_web_settings()->get_int(name));
     }
 
     set_result_type set(
-      ui::MainWindow& window,
+      Application& application,
       const Glib::ustring& new_value
     ) override
     {
@@ -234,7 +235,7 @@ namespace selain::setting
       {
         return std::format("{} is out of bounds.", new_value.raw());
       }
-      window.web_settings()->set(name, numeric_value);
+      application.get_web_settings()->set(name, numeric_value);
 
       return std::nullopt;
     }
@@ -245,17 +246,17 @@ namespace selain::setting
     explicit WebKitStringSetting(const Glib::ustring& name)
       : WebKitSetting(name) {}
 
-    Glib::ustring get(ui::MainWindow& window) const override
+    Glib::ustring get(const Application& application) const override
     {
-      return window.web_settings()->get_string(name);
+      return application.get_web_settings()->get_string(name);
     }
 
     set_result_type set(
-      ui::MainWindow& window,
+      Application& application,
       const Glib::ustring& new_value
     ) override
     {
-      window.web_settings()->set(name, new_value);
+      application.get_web_settings()->set(name, new_value);
 
       return std::nullopt;
     }
@@ -263,9 +264,9 @@ namespace selain::setting
 
   struct WebKitHardwareAccelerationPolicySetting : Setting
   {
-    Glib::ustring get(ui::MainWindow& window) const override
+    Glib::ustring get(const Application& application) const override
     {
-      switch (window.web_settings()->get_hardware_acceleration_policy())
+      switch (application.get_web_settings()->get_hardware_acceleration_policy())
       {
         case WEBKIT_HARDWARE_ACCELERATION_POLICY_ALWAYS:
           return "always";
@@ -278,7 +279,7 @@ namespace selain::setting
     }
 
     set_result_type set(
-      ui::MainWindow& window,
+      Application& application,
       const Glib::ustring& new_value
     ) override
     {
@@ -294,7 +295,7 @@ namespace selain::setting
       } else {
         return std::format("{} is not valid value.", new_value.raw());
       }
-      window.web_settings()->set_hardware_acceleration_policy(policy);
+      application.get_web_settings()->set_hardware_acceleration_policy(policy);
 
       return std::nullopt;
     }
@@ -425,26 +426,30 @@ namespace selain::setting
   #undef WK_STRING_SETTING
 
   std::optional<Glib::ustring>
-  get(ui::MainWindow& window, const Glib::ustring& key)
+  get(const Application& application, const Glib::ustring& key)
   {
     const auto entry = mapping.find(key);
 
     if (entry != std::end(mapping))
     {
-      return entry->second->get(window);
+      return entry->second->get(application);
     }
 
     return std::nullopt;
   }
 
   set_result_type
-  set(ui::MainWindow& window, const Glib::ustring& key, const Glib::ustring& value)
+  set(
+    Application& application,
+    const Glib::ustring& key,
+    const Glib::ustring& value
+  )
   {
     auto entry = mapping.find(key);
 
     if (entry != std::end(mapping))
     {
-      return entry->second->set(window, value);
+      return entry->second->set(application, value);
     }
 
     return std::format("Unknown setting: {}", key.raw());

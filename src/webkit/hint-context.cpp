@@ -353,7 +353,9 @@ namespace selain::webkit
     if (const auto window = tab.get_main_window())
     {
       data["hint-chars"] = utils::string::js_string_escape(
-        setting::get(*window, "hint-chars").value_or("").raw()
+        setting::get(window->get_application(), "hint-chars")
+          .value_or("")
+          .raw()
       );
     } else {
       data["hint-chars"] = "";

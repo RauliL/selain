@@ -25,15 +25,13 @@
  */
 #pragma once
 
-#include <filesystem>
 #include <unordered_set>
 
-#include <selain/core/bookmark-manager.hpp>
+#include <selain/application.hpp>
 #include <selain/core/command.hpp>
-#include <selain/core/history-manager.hpp>
-#include <selain/core/password-manager.hpp>
 #include <selain/core/session.hpp>
 #include <selain/ui/command-entry.hpp>
+#include <selain/ui/prompt.hpp>
 #include <selain/ui/status-bar.hpp>
 #include <selain/ui/tab-completion.hpp>
 #include <selain/ui/tab.hpp>
@@ -48,8 +46,24 @@ namespace selain::ui
   class MainWindow : public Gtk::Window
   {
   public:
-    explicit MainWindow();
+    explicit MainWindow(Application* application);
     ~MainWindow() override;
+
+    /**
+     * Returns the browser application that created this window.
+     */
+    inline Application& get_application()
+    {
+      return *m_application;
+    }
+
+    /**
+     * Returns the browser application that created this window.
+     */
+    inline const Application& get_application() const
+    {
+      return *m_application;
+    }
 
     /**
      * Executes an command.
@@ -76,70 +90,6 @@ namespace selain::ui
       const std::filesystem::path& path,
       const command::result_callback_type& callback
     );
-
-    /**
-     * Returns WebKit settings used for all browser tabs.
-     */
-    inline const Glib::RefPtr<webkit::Settings>& web_settings()
-    {
-      return m_web_settings;
-    }
-
-    /**
-     * Returns WebKit settings used for all browser tabs.
-     */
-    inline Glib::RefPtr<const webkit::Settings> web_settings() const
-    {
-      return m_web_settings;
-    }
-
-    /**
-     * Returns bookmark manager used by the browser.
-     */
-    inline const Glib::RefPtr<BookmarkManager>& bookmark_manager()
-    {
-      return m_bookmark_manager;
-    }
-
-    /**
-     * Returns bookmark manager used by the browser.
-     */
-    inline Glib::RefPtr<const BookmarkManager> bookmark_manager() const
-    {
-      return m_bookmark_manager;
-    }
-
-    /**
-     * Returns password manager used by the browser.
-     */
-    inline const Glib::RefPtr<PasswordManager>& password_manager()
-    {
-      return m_password_manager;
-    }
-
-    /**
-     * Returns password manager used by the browser.
-     */
-    inline Glib::RefPtr<const PasswordManager> password_manager() const
-    {
-      return m_password_manager;
-    }
-
-    /**
-     * Returns visit history manager used by the browser.
-     */
-    inline const Glib::RefPtr<HistoryManager>& history_manager()
-    {
-      return m_history_manager;
-    }
-
-    /**
-     * Returns visit history manager used by the browser.
-     */
-    inline Glib::RefPtr<const HistoryManager> history_manager() const
-    {
-      return m_history_manager;
-    }
 
     /**
      * Returns the current mode of the window.
@@ -346,11 +296,6 @@ namespace selain::ui
     std::vector<Glib::ustring> get_history_uris() const;
 
     /**
-     * Callback invoked when the user submits text collected by prompt().
-     */
-    using prompt_callback_type = std::function<void(const Glib::ustring&)>;
-
-    /**
      * Focuses the command bar for free-form text input. Enter calls
      * @p on_submit with the typed value; Escape cancels without calling it.
      */
@@ -358,7 +303,7 @@ namespace selain::ui
       View* view,
       const Glib::ustring& message,
       bool sensitive,
-      prompt_callback_type on_submit
+      const Prompt::callback_type& on_submit
     );
 
     /**
@@ -367,14 +312,6 @@ namespace selain::ui
     void cancel_prompt_for(View* view);
 
   private:
-    struct PromptRequest
-    {
-      View* view = nullptr;
-      Glib::ustring message;
-      bool sensitive = false;
-      prompt_callback_type on_submit;
-    };
-
     bool on_command_entry_key_pressed(
       guint keyval,
       guint,
@@ -393,11 +330,7 @@ namespace selain::ui
   private:
     static constexpr int MAX_CLOSED_TABS = 25;
 
-    Glib::RefPtr<webkit::Context> m_web_context;
-    Glib::RefPtr<webkit::Settings> m_web_settings;
-    Glib::RefPtr<BookmarkManager> m_bookmark_manager;
-    Glib::RefPtr<PasswordManager> m_password_manager;
-    Glib::RefPtr<HistoryManager> m_history_manager;
+    Application* m_application;
     Mode m_mode;
     Gtk::Box m_box;
     Gtk::Notebook m_notebook;
@@ -405,7 +338,7 @@ namespace selain::ui
     CommandEntry m_command_entry;
     Glib::RefPtr<Gtk::EventControllerKey> m_command_entry_key_controller;
     TabCompletion m_tab_completion;
-    std::optional<PromptRequest> m_prompt;
+    std::optional<Prompt> m_prompt;
     std::vector<LayoutSnapshot> m_closed_tabs;
     std::unordered_set<Tab*> m_tabs_closing;
     sigc::connection m_session_save_connection;

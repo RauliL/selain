@@ -30,6 +30,8 @@
 
 #include <selain/core/setting.hpp>
 #include <selain/core/theme.hpp>
+#include <selain/ui/main-window.hpp>
+#include <selain/ui/tab.hpp>
 #include <selain/utils/string.hpp>
 #include <selain/utils/url.hpp>
 
@@ -378,7 +380,10 @@ namespace selain::ui
   View::record_history_visit()
   {
     const auto window = get_main_window();
-    const auto history = window ? window->history_manager() : nullptr;
+    const auto history =
+      window
+        ? window->get_application().get_history_manager()
+        : nullptr;
     const auto uri = get_uri();
 
     if (!history || !uri)
@@ -457,7 +462,7 @@ namespace selain::ui
     }
     if (const auto window = get_main_window())
     {
-      search_engine = setting::get(*window, "search-engine");
+      search_engine = setting::get(window->get_application(), "search-engine");
     }
     resolved = utils::url::resolve_navigation_uri(uri, search_engine);
     if (resolved && !resolved->empty())
@@ -1005,7 +1010,7 @@ namespace selain::ui
 
     if (window)
     {
-      const auto history = window->history_manager();
+      const auto history = window->get_application().get_history_manager();
       const auto uri = view->get_uri();
       const auto title = view->get_title();
 

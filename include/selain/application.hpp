@@ -25,16 +25,112 @@
  */
 #pragma once
 
-#include <selain/ui/main-window.hpp>
+#include <gtkmm.h>
+
+#include <selain/core/bookmark-manager.hpp>
+#include <selain/core/history-manager.hpp>
+#include <selain/core/password-manager.hpp>
+#include <selain/webkit/context.hpp>
+#include <selain/webkit/settings.hpp>
 
 namespace selain
 {
+  namespace ui
+  {
+    class MainWindow;
+  }
+
   class Application : public Gtk::Application
   {
   public:
     static inline Glib::RefPtr<Application> create()
     {
       return Glib::RefPtr<Application>(new Application());
+    }
+
+    /**
+     * Returns bookmark manager used by the browser, or empty handle if
+     * bookmarks are not available.
+     */
+    inline Glib::RefPtr<BookmarkManager>& get_bookmark_manager()
+    {
+      return m_bookmark_manager;
+    }
+
+    /**
+     * Returns bookmark manager used by the browser, or empty handle if
+     * bookmarks are not available.
+     */
+    inline Glib::RefPtr<const BookmarkManager> get_bookmark_manager() const
+    {
+      return m_bookmark_manager;
+    }
+
+    /**
+     * Returns password manager used by the browser, or empty handle if
+     * passwords are not available.
+     */
+    inline Glib::RefPtr<PasswordManager>& get_password_manager()
+    {
+      return m_password_manager;
+    }
+
+    /**
+     * Returns password manager used by the browser, or empty handle if
+     * passwords are not available.
+     */
+    inline Glib::RefPtr<const PasswordManager> get_password_manager() const
+    {
+      return m_password_manager;
+    }
+
+    /**
+     * Returns visit history manager used by the browser.
+     */
+    inline const Glib::RefPtr<HistoryManager>& get_history_manager()
+    {
+      return m_history_manager;
+    }
+
+    /**
+     * Returns visit history manager used by the browser.
+     */
+    inline Glib::RefPtr<const HistoryManager> get_history_manager() const
+    {
+      return m_history_manager;
+    }
+
+    /**
+     * Returns WebKit context used for all browser views.
+     */
+    inline const Glib::RefPtr<webkit::Context>& get_web_context()
+    {
+      return m_web_context;
+    }
+
+    /**
+     * Returns WebKit context used for all browser views.
+     */
+    inline Glib::RefPtr<const webkit::Context> get_web_context() const
+    {
+      return m_web_context;
+    }
+
+    /**
+     * Returns WebKit settings used for all browser views.
+     */
+    inline const Glib::RefPtr<webkit::Settings>& get_web_settings()
+    {
+      return m_web_settings;
+    }
+
+
+    /**
+     * Returns WebKit settings used for all browser views.
+     */
+    inline const Glib::RefPtr<const webkit::Settings> get_web_settings() const
+    {
+      return m_web_settings;
     }
 
   protected:
@@ -54,5 +150,10 @@ namespace selain
     bool m_keyboard_initialized = false;
     bool m_theme_initialized = false;
     bool m_init_run = false;
+    Glib::RefPtr<BookmarkManager> m_bookmark_manager;
+    Glib::RefPtr<PasswordManager> m_password_manager;
+    Glib::RefPtr<HistoryManager> m_history_manager;
+    Glib::RefPtr<webkit::Context> m_web_context;
+    Glib::RefPtr<webkit::Settings> m_web_settings;
   };
 }

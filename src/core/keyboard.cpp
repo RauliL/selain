@@ -34,6 +34,13 @@ namespace selain::keyboard
   using selain::ui::MainWindow;
   using selain::ui::Tab;
 
+  enum class Modifier
+  {
+    NONE,
+    CONTROL,
+    ALT
+  };
+
   struct Mapping
   {
     using mapping_type = std::unordered_map<
@@ -46,40 +53,31 @@ namespace selain::keyboard
     mapping_type mapping;
     mapping_type control_mapping;
     mapping_type alt_mapping;
-  };
 
-  enum class Modifier
-  {
-    NONE,
-    CONTROL,
-    ALT
-  };
-
-  static Mapping::mapping_type&
-  select_mapping(Mapping& mapping, Modifier modifier)
-  {
-    switch (modifier)
+    inline bool has_child_mappings() const
     {
-      case Modifier::CONTROL:
-        return mapping.control_mapping;
-
-      case Modifier::ALT:
-        return mapping.alt_mapping;
-
-      default:
-        return mapping.mapping;
+      return (
+        !mapping.empty() ||
+        !control_mapping.empty() ||
+        !alt_mapping.empty()
+      );
     }
-  }
 
-  static inline bool
-  has_child_mappings(const Mapping& mapping)
-  {
-    return (
-      !mapping.mapping.empty() ||
-      !mapping.control_mapping.empty() ||
-      !mapping.alt_mapping.empty()
-    );
-  }
+    mapping_type& select(Modifier modifier)
+    {
+      switch (modifier)
+      {
+        case Modifier::CONTROL:
+          return control_mapping;
+
+        case Modifier::ALT:
+          return alt_mapping;
+
+        default:
+          return mapping;
+      }
+    }
+  };
 
   static Modifier
   parse_modifier(const Glib::ustring& sequence, Glib::ustring::size_type& i)
@@ -205,7 +203,7 @@ namespace selain::keyboard
     bind("<F12>", "inspector");
   }
 
-  static ::guint
+  static guint
   parse_key_token(const Glib::ustring& sequence, Glib::ustring::size_type& i)
   {
     if (sequence[i] == '<')
@@ -215,15 +213,14 @@ namespace selain::keyboard
       if (end != Glib::ustring::npos && end > i + 1)
       {
         std::string name;
+        guint keyval;
 
         name.reserve(end - i - 1);
         for (auto j = i + 1; j < end; ++j)
         {
           name += static_cast<char>(sequence[j]);
         }
-
-        const auto keyval = ::gdk_keyval_from_name(name.c_str());
-
+        keyval = gdk_keyval_from_name(name.c_str());
         if (keyval != GDK_KEY_VoidSymbol)
         {
           i = end;
@@ -233,7 +230,7 @@ namespace selain::keyboard
       }
     }
 
-    return ::gdk_unicode_to_keyval(sequence[i]);
+    return gdk_unicode_to_keyval(sequence[i]);
   }
 
   void
@@ -257,7 +254,7 @@ namespace selain::keyboard
     {
       const auto modifier = parse_modifier(sequence, i);
       const auto c = parse_key_token(sequence, i);
-      auto& map = select_mapping(*current_mapping, modifier);
+      auto& map = current_mapping->select(modifier);
       auto entry = map.find(c);
 
       if (entry == std::end(map))
@@ -299,7 +296,7 @@ namespace selain::keyboard
     {
       const auto modifier = parse_modifier(sequence, i);
       const auto c = parse_key_token(sequence, i);
-      auto& map = select_mapping(*current_mapping, modifier);
+      auto& map = current_mapping->select(modifier);
       auto entry = map.find(c);
 
       if (entry == std::end(map))
@@ -321,7 +318,7 @@ namespace selain::keyboard
     // do not linger after the binding has been removed.
     for (auto it = path.rbegin(); it != path.rend(); ++it)
     {
-      auto& map = select_mapping(*it->parent, it->modifier);
+      auto& map = it->parent->select(it->modifier);
       auto entry = map.find(it->key);
 
       if (entry == std::end(map))
@@ -331,7 +328,7 @@ namespace selain::keyboard
 
       const auto& node = entry->second;
 
-      if (!node->command.empty() || has_child_mappings(*node))
+      if (!node->command.empty() || node->has_child_mappings())
       {
         break;
       }
@@ -382,7 +379,7 @@ namespace selain::keyboard
     }
     last_keypress = now;
 
-    const auto& map = select_mapping(*last_mapping, modifier);
+    const auto& map = last_mapping->select(modifier);
 
     entry = map.find(keyval);
     if (entry == std::end(map))
@@ -405,7 +402,7 @@ namespace selain::keyboard
       );
       last_mapping.reset();
     }
-    else if (has_child_mappings(*entry->second))
+    else if (entry->second->has_child_mappings())
     {
       last_mapping = entry->second;
     }

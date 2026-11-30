@@ -25,8 +25,6 @@
  */
 #pragma once
 
-#include <memory>
-
 #include <selain/ui/tab-label.hpp>
 #include <selain/ui/view.hpp>
 #include <selain/webkit/hint-context.hpp>

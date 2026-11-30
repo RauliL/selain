@@ -192,10 +192,9 @@ namespace selain::ui
 
   protected:
     bool on_key_pressed(guint keyval, guint keycode, Gdk::ModifierType state);
-
-  private:
     void on_click_pressed(int n_press, double x, double y);
 
+  private:
     Glib::RefPtr<Gtk::EventControllerKey> m_key_controller;
     Glib::RefPtr<Gtk::GestureClick> m_click_gesture;
     WebKitWebView* m_web_view;

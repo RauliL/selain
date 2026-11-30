@@ -25,7 +25,6 @@
  */
 #pragma once
 
-#include "glibmm/uriutils.h"
 #include <glibmm.h>
 
 namespace selain::utils::url

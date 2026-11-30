@@ -45,10 +45,10 @@ namespace selain::ui
   /**
    * Main window for the browser.
    */
-  class MainWindow : public Gtk::ApplicationWindow
+  class MainWindow : public Gtk::Window
   {
   public:
-    explicit MainWindow(const Glib::RefPtr<Gtk::Application>& application);
+    explicit MainWindow();
     ~MainWindow() override;
 
     /**

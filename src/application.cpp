@@ -1,0 +1,237 @@
+/*
+ * Copyright (c) 2019-2026, Rauli Laine
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+#include <cstdlib>
+#include <format>
+#include <iostream>
+
+#include <selain/application.hpp>
+#include <selain/config.hpp>
+#include <selain/core/keyboard.hpp>
+#include <selain/core/session.hpp>
+#include <selain/core/setting.hpp>
+#include <selain/core/theme.hpp>
+#include <selain/ui/main-window.hpp>
+#include <selain/utils/url.hpp>
+
+namespace selain
+{
+  static void show_init_error(
+    ui::MainWindow&,
+    const Glib::ustring&,
+    const Glib::ustring&
+  );
+
+  Application::Application()
+    : Gtk::Application(
+        "dev.rauli.selain",
+        Gio::Application::Flags::HANDLES_COMMAND_LINE
+      )
+  {
+    add_main_option_entry(
+      Gio::Application::OptionType::BOOL,
+      "version",
+      'v',
+      "Display version"
+    );
+    add_main_option_entry(
+      Gio::Application::OptionType::STRING_VECTOR,
+      G_OPTION_REMAINING
+    );
+  }
+
+  ui::MainWindow*
+  Application::get_or_create_window()
+  {
+    const auto& windows = get_windows();
+
+    if (windows.empty())
+    {
+      const auto window = Gtk::make_managed<ui::MainWindow>();
+
+      add_window(*window);
+
+      return window;
+    }
+
+    return static_cast<ui::MainWindow*>(windows.front());
+  }
+
+  int
+  Application::on_command_line(
+    const Glib::RefPtr<Gio::ApplicationCommandLine>& command_line
+  )
+  {
+    const auto options = command_line->get_options_dict();
+    bool show_version = false;
+    std::vector<Glib::ustring> args;
+    std::vector<Glib::ustring> open_uris;
+    ui::MainWindow* window;
+
+    if (options)
+    {
+      options->lookup_value("version", show_version);
+      options->lookup_value(G_OPTION_REMAINING, args);
+    }
+
+    if (show_version)
+    {
+      std::cout << SELAIN_VERSION << std::endl;
+
+      return EXIT_SUCCESS;
+    }
+
+    for (const auto& arg : args)
+    {
+      if (utils::url::has_uri_scheme(arg))
+      {
+        open_uris.push_back(arg);
+      } else {
+        const auto file = command_line->create_file_for_arg(arg);
+
+        if (file && file->query_exists())
+        {
+          open_uris.push_back(file->get_uri());
+        } else {
+          std::cerr << "Cannot open file: " << arg << std::endl;
+
+          return EXIT_FAILURE;
+        }
+      }
+    }
+
+    activate();
+    window = get_or_create_window();
+
+    if (!m_command_initialized)
+    {
+      selain::command::initialize();
+      m_command_initialized = true;
+    }
+
+    if (!m_keyboard_initialized)
+    {
+      selain::keyboard::initialize();
+      m_keyboard_initialized = true;
+    }
+
+    if (!m_theme_initialized)
+    {
+      selain::theme::initialize();
+      m_theme_initialized = true;
+    }
+
+    if (!m_init_run)
+    {
+      run_init(*window);
+      m_init_run = true;
+    }
+
+    window->present();
+
+    if (open_uris.empty() && window->get_tab_count() == 0)
+    {
+      bool restored = false;
+
+      if (session::is_restore_enabled())
+      {
+        if (const auto session = SessionStore::load())
+        {
+          restored = window->restore_session(*session);
+        }
+      }
+      if (!restored)
+      {
+        if (const auto homepage = setting::get(*window, "homepage"))
+        {
+          window->open_tab(*homepage);
+        }
+      }
+    } else {
+      for (const auto& uri : open_uris)
+      {
+        window->open_tab(uri);
+      }
+    }
+
+    return EXIT_SUCCESS;
+  }
+
+  void
+  Application::run_init(ui::MainWindow& window)
+  {
+    const auto path = Glib::build_filename(
+      Glib::get_user_config_dir(),
+      "selain",
+      "init.selain"
+    );
+
+    if (!std::filesystem::exists(path))
+    {
+      return;
+    }
+
+    window.run_script(
+      path,
+      [&window, path](const std::optional<Glib::ustring>& error)
+      {
+        if (error)
+        {
+          show_init_error(window, path, *error);
+        }
+      }
+    );
+  }
+
+  static void
+  show_init_error(
+    ui::MainWindow& window,
+    const Glib::ustring& path,
+    const Glib::ustring& error
+  )
+  {
+    const auto dialog = Gtk::AlertDialog::create(std::format(
+      "Error in {}",
+      path.raw()
+    ));
+
+    dialog->set_detail(error);
+    dialog->set_modal(true);
+    dialog->choose(
+      window,
+      [dialog](const Glib::RefPtr<Gio::AsyncResult>& result)
+      {
+        try
+        {
+          dialog->choose_finish(result);
+        }
+        catch (const Glib::Error& e)
+        {
+          std::cerr << e.what() << std::endl;
+        }
+      }
+    );
+  }
+}

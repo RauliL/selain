@@ -45,8 +45,8 @@ namespace selain::ui
   static constexpr int DEFAULT_HEIGHT = 480;
   static constexpr int SESSION_SAVE_DEBOUNCE_MS = 750;
 
-  MainWindow::MainWindow(const Glib::RefPtr<Gtk::Application>& application)
-    : Gtk::ApplicationWindow(application)
+  MainWindow::MainWindow()
+    : Gtk::Window()
     , m_web_context(webkit::Context::create())
     , m_web_settings(webkit::Settings::create())
     , m_mode(Mode::NORMAL)

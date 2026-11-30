@@ -133,6 +133,7 @@ TARGET_LINK_LIBRARIES(
 SET(
   SELAIN_SOURCES
   src/adblock/easylist.cpp
+  src/application.cpp
   src/core/command.cpp
   src/core/history-manager.cpp
   src/core/keyboard.cpp

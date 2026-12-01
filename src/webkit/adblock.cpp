@@ -25,17 +25,20 @@
  */
 #include <cstring>
 #include <fstream>
-#include <iostream>
 
 #include <glibmm.h>
 
 #include <selain/adblock/easylist.hpp>
-#include <selain/webkit/adblock.hpp>
+#include <selain/utils/fs.hpp>
+#include <selain/webkit/context.hpp>
 
-namespace selain::webkit::adblock
+namespace selain::webkit
 {
   struct LoadJob
   {
+    Glib::RefPtr<Context> context;
+    WebKitUserContentManager* manager{nullptr};
+    std::vector<WebKitUserContentFilter*>* filters{nullptr};
     WebKitUserContentFilterStore* store{nullptr};
     GBytes* bytes{nullptr};
     std::string identifier;
@@ -46,12 +49,7 @@ namespace selain::webkit::adblock
 
   namespace
   {
-    WebKitUserContentManager* g_manager{nullptr};
-    WebKitUserContentFilterStore* g_store{nullptr};
-    std::vector<WebKitUserContentFilter*> g_filters;
-    bool g_enabled{true};
-
-    [[nodiscard]] std::filesystem::path
+    [[nodiscard]] inline std::filesystem::path
     meta_directory()
     {
       return std::filesystem::path(Glib::build_filename(
@@ -61,7 +59,7 @@ namespace selain::webkit::adblock
       ));
     }
 
-    [[nodiscard]] std::filesystem::path
+    [[nodiscard]] inline std::filesystem::path
     meta_path_for(std::string_view identifier)
     {
       return meta_directory() / (std::string(identifier) + ".meta");
@@ -75,6 +73,7 @@ namespace selain::webkit::adblock
       const auto mtime_count = std::chrono::duration_cast<std::chrono::seconds>(
         mtime.time_since_epoch()
       ).count();
+
       return std::to_string(size) + ':' + std::to_string(mtime_count);
     }
 
@@ -82,12 +81,15 @@ namespace selain::webkit::adblock
     meta_matches(const std::filesystem::path& meta_path, std::string_view fingerprint)
     {
       std::ifstream input(meta_path);
+      std::string stored;
+
       if (!input)
       {
         return false;
       }
-      std::string stored;
       std::getline(input, stored);
+      input.close();
+
       return stored == fingerprint;
     }
 
@@ -97,39 +99,42 @@ namespace selain::webkit::adblock
       std::error_code ec;
       std::filesystem::create_directories(meta_path.parent_path(), ec);
       std::ofstream output(meta_path, std::ios::trunc);
+
       if (output)
       {
         output << fingerprint << '\n';
+        output.close();
       }
     }
 
     void
-    remember_filter(::WebKitUserContentFilter* filter)
+    remember_filter(LoadJob* job, WebKitUserContentFilter* filter)
     {
-      const auto* id = ::webkit_user_content_filter_get_identifier(filter);
+      const auto* id = webkit_user_content_filter_get_identifier(filter);
+      auto& filters = *job->filters;
 
-      for (auto& slot : g_filters)
+      for (auto& slot : filters)
       {
-        if (std::strcmp(::webkit_user_content_filter_get_identifier(slot), id) == 0)
+        if (!std::strcmp(webkit_user_content_filter_get_identifier(slot), id))
         {
-          if (g_manager)
+          if (job->manager)
           {
-            ::webkit_user_content_manager_remove_filter_by_id(g_manager, id);
+            webkit_user_content_manager_remove_filter_by_id(job->manager, id);
           }
-          ::webkit_user_content_filter_unref(slot);
+          webkit_user_content_filter_unref(slot);
           slot = filter;
-          if (g_enabled && g_manager)
+          if (job->context->get_adblock_enabled() && job->manager)
           {
-            ::webkit_user_content_manager_add_filter(g_manager, filter);
+            webkit_user_content_manager_add_filter(job->manager, filter);
           }
           return;
         }
       }
 
-      g_filters.push_back(filter);
-      if (g_enabled && g_manager)
+      filters.push_back(filter);
+      if (job->context->get_adblock_enabled() && job->manager)
       {
-        ::webkit_user_content_manager_add_filter(g_manager, filter);
+        webkit_user_content_manager_add_filter(job->manager, filter);
       }
     }
 
@@ -138,32 +143,9 @@ namespace selain::webkit::adblock
     void
     compile_and_save(LoadJob* job)
     {
-      std::string source;
-      try
-      {
-        std::ifstream input(job->source_path, std::ios::binary);
-
-        if (!input)
-        {
-          throw std::runtime_error("unable to open file");
-        }
-        std::ostringstream buffer;
-        buffer << input.rdbuf();
-        source = buffer.str();
-      }
-      catch (const std::exception& ex)
-      {
-        std::cerr
-          << "selain: failed to read blocklist '"
-          << job->source_path.string()
-          << "': "
-          << ex.what()
-          << std::endl;
-        destroy_job(job);
-        return;
-      }
-
+      const auto source = selain::utils::fs::read_file(job->source_path);
       std::string json;
+
       try
       {
         if (selain::adblock::looks_like_content_blocker_json(source))
@@ -175,12 +157,11 @@ namespace selain::webkit::adblock
       }
       catch (const std::exception& ex)
       {
-        std::cerr
-          << "selain: failed to convert blocklist '"
-          << job->source_path.string()
-          << "': "
-          << ex.what()
-          << std::endl;
+        g_warning(
+          "Selain: failed to convert blocklist '%s': %s",
+          job->source_path.c_str(),
+          ex.what()
+        );
         destroy_job(job);
         return;
       }
@@ -217,17 +198,14 @@ namespace selain::webkit::adblock
 
           if (filter)
           {
-            remember_filter(filter);
+            remember_filter(job, filter);
             write_meta(job->meta_path, job->fingerprint);
-          }
-          else
-          {
-            std::cerr
-              << "selain: failed to compile content filter '"
-              << job->identifier
-              << "': "
-              << (error ? error->message : "unknown error")
-              << std::endl;
+          } else {
+            g_warning(
+              "Selain: failed to compile content filter '%s': %s",
+              job->identifier.c_str(),
+              error ? error->message : "unknown error"
+            );
             if (error)
             {
               g_error_free(error);
@@ -264,7 +242,7 @@ namespace selain::webkit::adblock
 
       if (filter)
       {
-        remember_filter(filter);
+        remember_filter(job, filter);
         destroy_job(job);
         return;
       }
@@ -277,7 +255,7 @@ namespace selain::webkit::adblock
       compile_and_save(job);
     }
 
-    [[nodiscard]] std::string
+    [[nodiscard]] inline std::string
     identifier_for_path(const std::filesystem::path& path)
     {
       return path.filename().string();
@@ -285,28 +263,38 @@ namespace selain::webkit::adblock
 
     void
     load_file_with_store(
-      ::WebKitUserContentFilterStore* store,
+      Context& context,
+      WebKitUserContentManager* manager,
+      std::vector<WebKitUserContentFilter*>* filters,
+      WebKitUserContentFilterStore* store,
       const std::filesystem::path& path,
       std::string_view identifier
     )
     {
       std::string fingerprint;
+
       try
       {
         fingerprint = source_fingerprint(path);
       }
       catch (const std::exception& ex)
       {
-        std::cerr
-          << "selain: failed to stat blocklist '"
-          << path.string()
-          << "': "
-          << ex.what()
-          << std::endl;
+        g_warning(
+          "Selain: failed to stat blocklist '%s': %s",
+          path.c_str(),
+          ex.what()
+        );
         return;
       }
 
+      // The compile/load callbacks run later, so keep the context alive
+      // until the job is destroyed.
+      context.reference();
+
       auto* job = new LoadJob{};
+      job->context = Glib::make_refptr_for_instance(&context);
+      job->manager = manager;
+      job->filters = filters;
       job->store = WEBKIT_USER_CONTENT_FILTER_STORE(g_object_ref(store));
       job->identifier = std::string(identifier);
       job->source_path = path;
@@ -328,122 +316,108 @@ namespace selain::webkit::adblock
       compile_and_save(job);
     }
 
-    void
-    clear_filters()
+    [[nodiscard]] std::filesystem::path
+    blocklists_directory()
     {
-      for (auto* filter : g_filters)
-      {
-        ::webkit_user_content_filter_unref(filter);
-      }
-      g_filters.clear();
+      return std::filesystem::path(Glib::build_filename(
+        Glib::get_user_config_dir(),
+        "selain",
+        "blocklists"
+      ));
+    }
+
+    [[nodiscard]] std::filesystem::path
+    filter_store_directory()
+    {
+      return std::filesystem::path(Glib::build_filename(
+        Glib::get_user_cache_dir(),
+        "selain",
+        "content-filters"
+      ));
     }
   }
 
-  std::filesystem::path
-  blocklists_directory()
-  {
-    return std::filesystem::path(Glib::build_filename(
-      Glib::get_user_config_dir(),
-      "selain",
-      "blocklists"
-    ));
-  }
-
-  std::filesystem::path
-  filter_store_directory()
-  {
-    return std::filesystem::path(Glib::build_filename(
-      Glib::get_user_cache_dir(),
-      "selain",
-      "content-filters"
-    ));
-  }
-
-  bool
-  is_enabled()
-  {
-    return g_enabled;
-  }
-
   void
-  set_enabled(bool enabled)
+  Context::set_adblock_enabled(bool enabled)
   {
-    if (g_enabled == enabled)
+    if (m_adblock_enabled == enabled)
     {
       return;
     }
 
-    g_enabled = enabled;
+    m_adblock_enabled = enabled;
 
-    if (!g_manager)
+    if (!m_user_content_manager)
     {
       return;
     }
 
     if (!enabled)
     {
-      ::webkit_user_content_manager_remove_all_filters(g_manager);
+      webkit_user_content_manager_remove_all_filters(m_user_content_manager);
       return;
     }
 
-    for (auto* filter : g_filters)
+    for (auto* filter : m_adblock_filters)
     {
-      ::webkit_user_content_manager_add_filter(g_manager, filter);
+      webkit_user_content_manager_add_filter(m_user_content_manager, filter);
     }
   }
 
   void
-  load_file(
-    ::WebKitUserContentManager* manager,
+  Context::load_blocklist(
     const std::filesystem::path& path,
     std::string_view identifier
   )
   {
-    if (!manager)
+    if (!m_user_content_manager)
     {
       return;
-    }
-
-    if (!g_manager)
-    {
-      g_manager = manager;
     }
 
     std::error_code ec;
     std::filesystem::create_directories(filter_store_directory(), ec);
 
-    if (!g_store)
+    if (!m_adblock_store)
     {
-      g_store = webkit_user_content_filter_store_new(
+      m_adblock_store = webkit_user_content_filter_store_new(
         filter_store_directory().c_str()
       );
     }
 
-    load_file_with_store(g_store, path, identifier);
+    load_file_with_store(
+      *this,
+      m_user_content_manager,
+      &m_adblock_filters,
+      m_adblock_store,
+      path,
+      identifier
+    );
   }
 
   void
-  shutdown()
+  Context::clear_adblock()
   {
-    if (g_manager && g_enabled)
+    if (m_user_content_manager && m_adblock_enabled)
     {
-      ::webkit_user_content_manager_remove_all_filters(g_manager);
+      webkit_user_content_manager_remove_all_filters(m_user_content_manager);
     }
-    clear_filters();
-    g_clear_object(&g_store);
-    g_manager = nullptr;
-    g_enabled = true;
+    for (auto* filter : m_adblock_filters)
+    {
+      webkit_user_content_filter_unref(filter);
+    }
+    m_adblock_filters.clear();
+    g_clear_object(&m_adblock_store);
+    m_adblock_enabled = true;
   }
 
   void
-  initialize(::WebKitUserContentManager* manager)
+  Context::load_adblock()
   {
-    if (!manager)
+    if (!m_user_content_manager)
     {
       return;
     }
-
-    g_manager = manager;
 
     const auto directory = blocklists_directory();
     std::error_code ec;
@@ -455,10 +429,10 @@ namespace selain::webkit::adblock
 
     if (!std::filesystem::is_directory(directory, ec))
     {
-      std::cerr
-        << "selain: blocklists path is not a directory: "
-        << directory.string()
-        << std::endl;
+      g_warning(
+        "Selain: blocklists path is not a directory: %s",
+        directory.c_str()
+      );
       return;
     }
 
@@ -481,24 +455,11 @@ namespace selain::webkit::adblock
       files.push_back(entry.path());
     }
 
-    if (files.empty())
-    {
-      return;
-    }
-
     std::sort(files.begin(), files.end());
-    std::filesystem::create_directories(filter_store_directory(), ec);
-
-    if (!g_store)
-    {
-      g_store = webkit_user_content_filter_store_new(
-        filter_store_directory().c_str()
-      );
-    }
 
     for (const auto& path : files)
     {
-      load_file_with_store(g_store, path, identifier_for_path(path));
+      load_blocklist(path, identifier_for_path(path));
     }
   }
 }

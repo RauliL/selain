@@ -37,7 +37,6 @@
 # include <selain/protocol/gopher/scheme.hpp>
 #endif
 #include <selain/core/theme.hpp>
-#include <selain/webkit/adblock.hpp>
 #include <selain/webkit/context.hpp>
 
 CMRC_DECLARE(selain::rc);
@@ -71,14 +70,14 @@ namespace selain::webkit
     // Theme CSS must be loaded before colors are resolved for the sheet.
     theme::initialize();
     install_scroll_helper(m_user_content_manager);
-    adblock::initialize(m_user_content_manager);
+    load_adblock();
     reload_userscripts();
   }
 
   Context::~Context()
   {
     clear_userscripts();
-    adblock::shutdown();
+    clear_adblock();
     g_clear_object(&m_session);
     g_clear_object(&m_context);
     g_clear_object(&m_user_content_manager);

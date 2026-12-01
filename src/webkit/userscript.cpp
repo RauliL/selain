@@ -162,7 +162,7 @@ namespace selain::webkit
   void
   Context::reload_userscripts()
   {
-    if (m_user_content_manager)
+    if (!m_user_content_manager)
     {
       return;
     }

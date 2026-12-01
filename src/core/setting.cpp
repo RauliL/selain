@@ -32,7 +32,6 @@
 
 #include <selain/core/session.hpp>
 #include <selain/core/setting.hpp>
-#include <selain/webkit/adblock.hpp>
 
 namespace
 {
@@ -377,8 +376,14 @@ namespace selain
     m_settings_initialized = true;
 
     m_setting_mapping["adblock"] = std::make_shared<BoolSetting>(
-      webkit::adblock::is_enabled,
-      webkit::adblock::set_enabled
+      [this]()
+      {
+        return m_web_context->get_adblock_enabled();
+      },
+      [this](bool enabled)
+      {
+        m_web_context->set_adblock_enabled(enabled);
+      }
     );
     m_setting_mapping["hint-chars"] = std::make_shared<StringSetting>(
       "sadfjklewc"

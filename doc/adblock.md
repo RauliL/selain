@@ -37,6 +37,6 @@ not reconverted or recompiled on every start.
 ## Automatic updates (planned)
 
 The loader is built so a future updater can periodically download EasyList into
-`~/.config/selain/blocklists/` (or call `selain::adblock::load_file`) without
+`~/.config/selain/blocklists/` (or call `selain::webkit::Context::load_blocklist`) without
 changing how filters are applied. Until that exists, refresh lists by replacing
 files in the blocklists directory and restarting selain.

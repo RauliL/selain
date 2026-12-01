@@ -24,7 +24,7 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 #include <selain/ui/list-dialog.hpp>
-#include <selain/ui/main-window.hpp>
+#include <selain/ui/window.hpp>
 
 namespace selain::ui
 {
@@ -48,7 +48,7 @@ namespace selain::ui
   }
 
   void
-  MainWindow::show_view_list_dialog()
+  Window::show_view_list_dialog()
   {
     std::vector<View*> views;
     std::vector<ListDialogEntry> entries;

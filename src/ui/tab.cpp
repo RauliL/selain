@@ -24,12 +24,10 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 #include <algorithm>
-#include <functional>
 #include <limits>
-#include <memory>
 
 #include <selain/ui/gtk-compat.hpp>
-#include <selain/ui/main-window.hpp>
+#include <selain/ui/window.hpp>
 
 namespace selain::ui
 {
@@ -293,16 +291,16 @@ namespace selain::ui
     }
   }
 
-  MainWindow*
+  Window*
   Tab::get_main_window()
   {
-    return dynamic_cast<MainWindow*>(get_root());
+    return dynamic_cast<Window*>(get_root());
   }
 
-  const MainWindow*
+  const Window*
   Tab::get_main_window() const
   {
-    return dynamic_cast<const MainWindow*>(get_root());
+    return dynamic_cast<const Window*>(get_root());
   }
 
   View*

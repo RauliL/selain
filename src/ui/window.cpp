@@ -24,18 +24,10 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 #include <algorithm>
+#include <filesystem>
 
-#include <selain/config.hpp>
-
-#include <selain/core/setting.hpp>
-#if defined(SELAIN_ENABLE_BUKU_INTEGRATION)
-# include <selain/integration/buku.hpp>
-#endif
-#if defined(SELAIN_ENABLE_PASS_INTEGRATION)
-# include <selain/integration/pass.hpp>
-#endif
-#include <selain/ui/main-window.hpp>
 #include <selain/ui/view.hpp>
+#include <selain/ui/window.hpp>
 #include <selain/utils/string.hpp>
 #include <selain/utils/url.hpp>
 
@@ -45,21 +37,13 @@ namespace selain::ui
   static constexpr int DEFAULT_HEIGHT = 480;
   static constexpr int SESSION_SAVE_DEBOUNCE_MS = 750;
 
-  MainWindow::MainWindow(const Glib::RefPtr<Gtk::Application>& application)
-    : Gtk::ApplicationWindow(application)
-    , m_web_context(webkit::Context::create())
-    , m_web_settings(webkit::Settings::create())
+  Window::Window(Application* application)
+    : Gtk::Window()
+    , m_application(application)
     , m_mode(Mode::NORMAL)
     , m_box(Gtk::Orientation::VERTICAL)
     , m_command_entry_key_controller(Gtk::EventControllerKey::create())
   {
-#if defined(SELAIN_ENABLE_BUKU_INTEGRATION)
-    m_bookmark_manager = integration::buku::BookmarkManager::create();
-#endif
-#if defined(SELAIN_ENABLE_PASS_INTEGRATION)
-    m_password_manager = integration::pass::PasswordManager::create();
-#endif
-    m_history_manager = HistoryManager::create();
     m_closed_tabs = ClosedTabStore::load();
     if (static_cast<int>(m_closed_tabs.size()) > MAX_CLOSED_TABS)
     {
@@ -83,16 +67,16 @@ namespace selain::ui
 
     m_notebook.signal_switch_page().connect(sigc::mem_fun(
       *this,
-      &MainWindow::on_tab_switch
+      &Window::on_tab_switch
     ));
     m_command_entry_key_controller->signal_key_pressed().connect(
-      sigc::mem_fun(*this, &MainWindow::on_command_entry_key_pressed),
+      sigc::mem_fun(*this, &Window::on_command_entry_key_pressed),
       false
     );
     m_command_entry.add_controller(m_command_entry_key_controller);
     m_command_entry.signal_command_received().connect(sigc::mem_fun(
       *this,
-      &MainWindow::on_command_received
+      &Window::on_command_received
     ));
 
     add_css_class("selain-window");
@@ -115,7 +99,7 @@ namespace selain::ui
     maximize();
   }
 
-  MainWindow::~MainWindow()
+  Window::~Window()
   {
     if (m_session_save_connection.connected())
     {
@@ -136,7 +120,7 @@ namespace selain::ui
   }
 
   void
-  MainWindow::schedule_close()
+  Window::schedule_close()
   {
     if (!m_session_quit_flushed)
     {
@@ -145,7 +129,7 @@ namespace selain::ui
     }
     Glib::signal_idle().connect_once([this]() {
       // Destroy WebKit views while the window is still fully alive; tearing
-      // them down from ~MainWindow is too late and trips GObject criticals.
+      // them down from ~Window() is too late and trips GObject criticals.
       for (int i = 0; i < m_notebook.get_n_pages(); ++i)
       {
         if (auto* tab = get_nth_tab(i))
@@ -158,7 +142,7 @@ namespace selain::ui
   }
 
   void
-  MainWindow::set_mode(Mode mode)
+  Window::set_mode(Mode mode)
   {
     const auto tab = get_current_tab();
 
@@ -229,11 +213,11 @@ namespace selain::ui
   }
 
   void
-  MainWindow::prompt(
+  Window::prompt(
     View* view,
     const Glib::ustring& message,
     bool sensitive,
-    prompt_callback_type on_submit
+    const Prompt::callback_type& on_submit
   )
   {
     if (!view || !on_submit)
@@ -241,7 +225,7 @@ namespace selain::ui
       return;
     }
 
-    m_prompt = PromptRequest{
+    m_prompt = Prompt{
       .view = view,
       .message = message,
       .sensitive = sensitive,
@@ -261,7 +245,7 @@ namespace selain::ui
   }
 
   void
-  MainWindow::cancel_prompt_for(View* view)
+  Window::cancel_prompt_for(View* view)
   {
     if (!m_prompt || m_prompt->view != view)
     {
@@ -276,7 +260,7 @@ namespace selain::ui
   }
 
   void
-  MainWindow::clear_prompt_ui()
+  Window::clear_prompt_ui()
   {
     m_command_entry.set_visibility(true);
     m_command_entry.set_placeholder_text(Glib::ustring());
@@ -284,7 +268,7 @@ namespace selain::ui
   }
 
   void
-  MainWindow::complete_prompt(const Glib::ustring& text)
+  Window::complete_prompt(const Glib::ustring& text)
   {
     auto request = std::move(m_prompt);
 
@@ -301,7 +285,7 @@ namespace selain::ui
   }
 
   std::vector<Tab*>
-  MainWindow::get_tabs()
+  Window::get_tabs()
   {
     std::vector<Tab*> result;
     const auto count = get_tab_count();
@@ -319,7 +303,7 @@ namespace selain::ui
   }
 
   std::vector<const Tab*>
-  MainWindow::get_tabs() const
+  Window::get_tabs() const
   {
     std::vector<const Tab*> result;
     const auto count = get_tab_count();
@@ -337,7 +321,7 @@ namespace selain::ui
   }
 
   Tab*
-  MainWindow::get_nth_tab(int index)
+  Window::get_nth_tab(int index)
   {
     const auto widget = m_notebook.get_nth_page(index);
 
@@ -345,7 +329,7 @@ namespace selain::ui
   }
 
   const Tab*
-  MainWindow::get_nth_tab(int index) const
+  Window::get_nth_tab(int index) const
   {
     const auto widget = m_notebook.get_nth_page(index);
 
@@ -353,10 +337,13 @@ namespace selain::ui
   }
 
   Glib::RefPtr<Tab>
-  MainWindow::open_tab(const Glib::ustring& uri, bool focus)
+  Window::open_tab(const Glib::ustring& uri, bool focus)
   {
     const auto tab = Glib::make_refptr_for_instance<Tab>(
-      new Tab(m_web_context, m_web_settings)
+      new Tab(
+        m_application->get_web_context(),
+        m_application->get_web_settings()
+      )
     );
     const auto scroll_controller = Gtk::EventControllerScroll::create();
 
@@ -367,13 +354,13 @@ namespace selain::ui
       Gtk::EventControllerScroll::Flags::DISCRETE
     );
     scroll_controller->signal_scroll().connect(
-      sigc::mem_fun(*this, &MainWindow::on_tab_list_scroll),
+      sigc::mem_fun(*this, &Window::on_tab_list_scroll),
       false
     );
     tab->get_tab_label().add_controller(scroll_controller);
     tab->signal_status_changed().connect(sigc::mem_fun(
       *this,
-      &MainWindow::on_tab_status_change
+      &Window::on_tab_status_change
     ));
     if (!uri.empty())
     {
@@ -390,7 +377,7 @@ namespace selain::ui
   }
 
   Glib::RefPtr<Tab>
-  MainWindow::open_search_tab(const Glib::ustring& query, bool focus)
+  Window::open_search_tab(const Glib::ustring& query, bool focus)
   {
     if (utils::string::is_blank(query))
     {
@@ -398,7 +385,7 @@ namespace selain::ui
 
       return nullptr;
     }
-    if (const auto setting = setting::get(*this, "search-engine"))
+    if (const auto setting = m_application->get_setting("search-engine"))
     {
       return open_tab(utils::url::build_search_uri(*setting, query), focus);
     }
@@ -408,7 +395,7 @@ namespace selain::ui
   }
 
   void
-  MainWindow::close_tab(Tab& tab)
+  Window::close_tab(Tab& tab)
   {
     const auto index = m_notebook.page_num(tab);
 
@@ -429,7 +416,7 @@ namespace selain::ui
       push_closed_tab(std::move(snapshot));
     }
 
-    // Last tab: defer window close so we do not destroy MainWindow while still
+    // Last tab: defer window close so we do not destroy the window while still
     // inside a command/signal handler (e.g. :q).
     if (m_notebook.get_n_pages() <= 1)
     {
@@ -462,7 +449,7 @@ namespace selain::ui
   }
 
   bool
-  MainWindow::restore_last_closed_tab()
+  Window::restore_last_closed_tab()
   {
     if (m_closed_tabs.empty())
     {
@@ -487,7 +474,7 @@ namespace selain::ui
   }
 
   void
-  MainWindow::push_closed_tab(LayoutSnapshot snapshot)
+  Window::push_closed_tab(LayoutSnapshot snapshot)
   {
     m_closed_tabs.push_back(std::move(snapshot));
     while (static_cast<int>(m_closed_tabs.size()) > MAX_CLOSED_TABS)
@@ -498,9 +485,9 @@ namespace selain::ui
   }
 
   void
-  MainWindow::persist_closed_tabs()
+  Window::persist_closed_tabs()
   {
-    if (!session::is_save_enabled())
+    if (!get_application().get_session_save_enabled())
     {
       return;
     }
@@ -509,7 +496,7 @@ namespace selain::ui
   }
 
   void
-  MainWindow::clear_all_tabs_without_closed_stack()
+  Window::clear_all_tabs_without_closed_stack()
   {
     while (m_notebook.get_n_pages() > 0)
     {
@@ -523,7 +510,7 @@ namespace selain::ui
   }
 
   Session
-  MainWindow::capture_session() const
+  Window::capture_session() const
   {
     Session session;
     const auto current = m_notebook.get_current_page();
@@ -556,7 +543,7 @@ namespace selain::ui
   }
 
   bool
-  MainWindow::restore_session(const Session& session)
+  Window::restore_session(const Session& session)
   {
     if (session.tabs.empty())
     {
@@ -597,7 +584,7 @@ namespace selain::ui
   }
 
   bool
-  MainWindow::restore_session_from_disk()
+  Window::restore_session_from_disk()
   {
     const auto session = SessionStore::load();
 
@@ -621,9 +608,9 @@ namespace selain::ui
   }
 
   void
-  MainWindow::request_session_save()
+  Window::request_session_save()
   {
-    if (m_session_restoring || !session::is_save_enabled())
+    if (m_session_restoring || !get_application().get_session_save_enabled())
     {
       return;
     }
@@ -642,13 +629,13 @@ namespace selain::ui
   }
 
   void
-  MainWindow::flush_session_save(bool force)
+  Window::flush_session_save(bool force)
   {
     if (m_session_save_connection.connected())
     {
       m_session_save_connection.disconnect();
     }
-    if (!force && !session::is_save_enabled())
+    if (!force && !get_application().get_session_save_enabled())
     {
       return;
     }
@@ -657,7 +644,7 @@ namespace selain::ui
   }
 
   bool
-  MainWindow::clear_session()
+  Window::clear_session()
   {
     if (m_session_save_connection.connected())
     {
@@ -668,7 +655,7 @@ namespace selain::ui
   }
 
   void
-  MainWindow::close_tab(const Glib::RefPtr<Tab>& tab)
+  Window::close_tab(const Glib::RefPtr<Tab>& tab)
   {
     if (tab)
     {
@@ -677,7 +664,7 @@ namespace selain::ui
   }
 
   Tab*
-  MainWindow::get_current_tab()
+  Window::get_current_tab()
   {
     const auto index = m_notebook.get_current_page();
 
@@ -685,7 +672,7 @@ namespace selain::ui
   }
 
   const Tab*
-  MainWindow::get_current_tab() const
+  Window::get_current_tab() const
   {
     const auto index = m_notebook.get_current_page();
 
@@ -693,7 +680,7 @@ namespace selain::ui
   }
 
   std::optional<int>
-  MainWindow::get_current_tab_index() const
+  Window::get_current_tab_index() const
   {
     const auto index = m_notebook.get_current_page();
 
@@ -706,13 +693,13 @@ namespace selain::ui
   }
 
   void
-  MainWindow::set_current_tab(const Glib::RefPtr<Tab>& tab)
+  Window::set_current_tab(const Glib::RefPtr<Tab>& tab)
   {
     set_current_tab(m_notebook.page_num(*tab.get()));
   }
 
   void
-  MainWindow::set_current_tab(int index)
+  Window::set_current_tab(int index)
   {
     if (index >= 0 && index < m_notebook.get_n_pages())
     {
@@ -721,13 +708,13 @@ namespace selain::ui
   }
 
   int
-  MainWindow::get_tab_count() const
+  Window::get_tab_count() const
   {
     return m_notebook.get_n_pages();
   }
 
   View*
-  MainWindow::get_active_view()
+  Window::get_active_view()
   {
     if (const auto tab = get_current_tab())
     {
@@ -738,7 +725,7 @@ namespace selain::ui
   }
 
   const View*
-  MainWindow::get_active_view() const
+  Window::get_active_view() const
   {
     if (const auto tab = get_current_tab())
     {
@@ -749,7 +736,7 @@ namespace selain::ui
   }
 
   void
-  MainWindow::focus_view(View& view)
+  Window::focus_view(View& view)
   {
     auto* tab = view.get_tab();
 
@@ -775,7 +762,7 @@ namespace selain::ui
   }
 
   std::vector<Glib::ustring>
-  MainWindow::get_history_uris() const
+  Window::get_history_uris() const
   {
     std::vector<Glib::ustring> uris;
 
@@ -786,9 +773,9 @@ namespace selain::ui
         tab->collect_history_uris(uris);
       }
     }
-    if (m_history_manager)
+    if (const auto manager = m_application->get_history_manager())
     {
-      const auto persisted = m_history_manager->list_uris();
+      const auto persisted = manager->list_uris();
 
       uris.insert(std::end(uris), std::begin(persisted), std::end(persisted));
     }
@@ -800,9 +787,11 @@ namespace selain::ui
   }
 
   bool
-  MainWindow::on_command_entry_key_pressed(guint keyval,
-                                           guint,
-                                           Gdk::ModifierType state)
+  Window::on_command_entry_key_pressed(
+    guint keyval,
+    guint,
+    Gdk::ModifierType state
+  )
   {
     if (keyval == GDK_KEY_Escape)
     {
@@ -839,7 +828,7 @@ namespace selain::ui
   }
 
   void
-  MainWindow::on_command_received(const Glib::ustring& command)
+  Window::on_command_received(const Glib::ustring& command)
   {
     if (m_mode == Mode::PROMPT || m_prompt)
     {
@@ -863,7 +852,7 @@ namespace selain::ui
   }
 
   void
-  MainWindow::on_tab_status_change(Tab* tab, const Glib::ustring& status)
+  Window::on_tab_status_change(Tab* tab, const Glib::ustring& status)
   {
     const auto current_index = m_notebook.get_current_page();
     const auto tab_index = m_notebook.page_num(*tab);
@@ -875,7 +864,7 @@ namespace selain::ui
   }
 
   void
-  MainWindow::on_tab_switch(Gtk::Widget* widget, guint)
+  Window::on_tab_switch(Gtk::Widget* widget, guint)
   {
     if (widget)
     {
@@ -898,7 +887,7 @@ namespace selain::ui
   }
 
   bool
-  MainWindow::on_tab_list_scroll(double, double dy)
+  Window::on_tab_list_scroll(double, double dy)
   {
     if (dy > 0.0)
     {

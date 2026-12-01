@@ -25,10 +25,8 @@
  */
 #include <algorithm>
 
-#include <selain/core/command.hpp>
-#include <selain/core/setting.hpp>
-#include <selain/ui/main-window.hpp>
 #include <selain/ui/tab-completion.hpp>
+#include <selain/ui/window.hpp>
 #include <selain/utils/string.hpp>
 #include <selain/utils/url.hpp>
 
@@ -173,7 +171,7 @@ namespace selain::ui
   }
 
   void
-  TabCompletion::complete(ui::MainWindow& window, bool reverse)
+  TabCompletion::complete(ui::Window& window, bool reverse)
   {
     auto& entry = window.get_command_entry();
     const auto text = entry.get_text();
@@ -196,7 +194,7 @@ namespace selain::ui
       // Complete command name: ":op" → ":open"
       line_prefix = ":";
       token = body;
-      candidates = command::names();
+      candidates = window.get_application().get_command_names();
     } else {
       const auto command_name = utils::string::trim(body.substr(0, space));
       const auto args = body.substr(space + 1);
@@ -211,7 +209,7 @@ namespace selain::ui
           return;
         }
         // Complete setting name: ":set en" → ":set enable-javascript"
-        candidates = setting::names();
+        candidates = window.get_application().get_setting_names();
       }
       else if (is_uri_command(command_name))
       {

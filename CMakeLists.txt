@@ -86,6 +86,7 @@ ADD_LIBRARY(
   selain-utils
   STATIC
   src/userscript/metadata.cpp
+  src/utils/fs.cpp
   src/utils/json.cpp
   src/utils/string.cpp
   src/utils/url.cpp
@@ -133,6 +134,7 @@ TARGET_LINK_LIBRARIES(
 SET(
   SELAIN_SOURCES
   src/adblock/easylist.cpp
+  src/application.cpp
   src/core/command.cpp
   src/core/history-manager.cpp
   src/core/keyboard.cpp
@@ -145,13 +147,13 @@ SET(
   src/ui/command-entry.cpp
   src/ui/context-menu.cpp
   src/ui/list-dialog.cpp
-  src/ui/main-window.cpp
   src/ui/status-bar.cpp
   src/ui/tab-completion.cpp
   src/ui/tab-label.cpp
   src/ui/tab.cpp
   src/ui/view-list-dialog.cpp
   src/ui/view.cpp
+  src/ui/window.cpp
   src/webkit/adblock.cpp
   src/webkit/context.cpp
   src/webkit/hint-context.cpp

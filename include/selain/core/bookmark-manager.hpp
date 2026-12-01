@@ -35,6 +35,9 @@ namespace selain
   class BookmarkManager : public Glib::Object
   {
   public:
+    using ptr = Glib::RefPtr<BookmarkManager>;
+    using const_ptr = Glib::RefPtr<const BookmarkManager>;
+
     /**
      * Represents a single bookmark in the bookmark manager.
      */

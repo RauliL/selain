@@ -42,6 +42,9 @@ namespace selain
   class HistoryManager : public Glib::Object
   {
   public:
+    using ptr = Glib::RefPtr<HistoryManager>;
+    using const_ptr = Glib::RefPtr<const HistoryManager>;
+
     struct Entry
     {
       Glib::ustring uri;
@@ -65,9 +68,7 @@ namespace selain
      * Opens the history database. When @p path is empty, uses
      * `~/.local/share/selain/history.sqlite`.
      */
-    static Glib::RefPtr<HistoryManager> create(
-      const std::filesystem::path& path = {}
-    );
+    static ptr create(const std::filesystem::path& path = {});
 
     ~HistoryManager() override;
 

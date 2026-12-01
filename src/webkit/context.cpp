@@ -37,9 +37,7 @@
 # include <selain/protocol/gopher/scheme.hpp>
 #endif
 #include <selain/core/theme.hpp>
-#include <selain/webkit/adblock.hpp>
 #include <selain/webkit/context.hpp>
-#include <selain/webkit/userscript.hpp>
 
 CMRC_DECLARE(selain::rc);
 
@@ -48,7 +46,7 @@ namespace selain::webkit
   static WebKitNetworkSession* create_network_session();
   static void install_scroll_helper(WebKitUserContentManager* manager);
 
-  Glib::RefPtr<Context>
+  Context::ptr
   Context::create()
   {
     return Glib::make_refptr_for_instance<Context>(new Context());
@@ -72,14 +70,14 @@ namespace selain::webkit
     // Theme CSS must be loaded before colors are resolved for the sheet.
     theme::initialize();
     install_scroll_helper(m_user_content_manager);
-    adblock::initialize(m_user_content_manager);
-    userscript::initialize(m_user_content_manager);
+    load_adblock();
+    reload_userscripts();
   }
 
   Context::~Context()
   {
-    userscript::shutdown();
-    adblock::shutdown();
+    clear_userscripts();
+    clear_adblock();
     g_clear_object(&m_session);
     g_clear_object(&m_context);
     g_clear_object(&m_user_content_manager);

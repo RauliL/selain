@@ -237,7 +237,7 @@ namespace selain::integration::buku
     );
   }
 
-  Glib::RefPtr<BookmarkManager>
+  BookmarkManager::ptr
   BookmarkManager::create()
   {
     return Glib::make_refptr_for_instance<BookmarkManager>(

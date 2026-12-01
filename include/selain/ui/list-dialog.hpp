@@ -25,9 +25,6 @@
  */
 #pragma once
 
-#include <functional>
-#include <vector>
-
 #include <gtkmm.h>
 
 namespace selain::ui

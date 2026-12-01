@@ -32,7 +32,7 @@ namespace selain::integration::buku
   class BookmarkManager : public selain::BookmarkManager
   {
   public:
-    static Glib::RefPtr<BookmarkManager> create();
+    static ptr create();
 
     virtual void list(const list_callback_type& callback) const override;
 

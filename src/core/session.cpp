@@ -35,9 +35,6 @@ namespace selain
 {
   namespace
   {
-    bool g_restore_enabled = true;
-    bool g_save_enabled = true;
-
     constexpr int k_session_version = 2;
     constexpr int k_closed_tabs_version = 1;
 
@@ -520,32 +517,5 @@ namespace selain
   ClosedTabStore::clear(const std::filesystem::path& path)
   {
     return remove_file(path.empty() ? default_path() : path);
-  }
-
-  namespace session
-  {
-    bool
-    is_restore_enabled()
-    {
-      return g_restore_enabled;
-    }
-
-    void
-    set_restore_enabled(bool enabled)
-    {
-      g_restore_enabled = enabled;
-    }
-
-    bool
-    is_save_enabled()
-    {
-      return g_save_enabled;
-    }
-
-    void
-    set_save_enabled(bool enabled)
-    {
-      g_save_enabled = enabled;
-    }
   }
 }

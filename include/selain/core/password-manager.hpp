@@ -35,6 +35,9 @@ namespace selain
   class PasswordManager : public Glib::Object
   {
   public:
+    using ptr = Glib::RefPtr<PasswordManager>;
+    using const_ptr = Glib::RefPtr<const PasswordManager>;
+
     enum FillMode
     {
       BOTH,

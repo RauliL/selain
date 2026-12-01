@@ -29,7 +29,7 @@
 
 namespace selain::ui
 {
-  class MainWindow;
+  class Window;
 
   /**
    * Tab completion for the command line (command names and `:set` settings).
@@ -42,7 +42,7 @@ namespace selain::ui
      *
      * \param reverse When true, cycles backwards through matches (Shift+Tab).
      */
-    void complete(ui::MainWindow& window, bool reverse);
+    void complete(ui::Window& window, bool reverse);
 
     /**
      * Clears cycling state so the next Tab starts a fresh completion.

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026, Rauli Laine
+ * Copyright (c) 2019-2026, Rauli Laine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -25,43 +25,26 @@
  */
 #pragma once
 
-#include <filesystem>
+#include <glibmm.h>
 
-#include <webkit/webkit.h>
-
-namespace selain::webkit::userscript
+namespace selain::ui
 {
-  /**
-   * Directory under the user config dir that holds userscripts
-   * (`~/.config/selain/scripts` by default).
-   */
-  std::filesystem::path scripts_directory();
+  class View;
 
   /**
-   * Loads installable GreaseMonkey-style scripts from the scripts directory
-   * and adds them to @p manager when userscripts are enabled (the default).
+   * Represents prompt request displayed to the user.
    */
-  void initialize(::WebKitUserContentManager* manager);
+  struct Prompt
+  {
+    using callback_type = std::function<void(const Glib::ustring&)>;
 
-  /**
-   * Removes previously installed userscripts and reloads from disk.
-   */
-  void reload(::WebKitUserContentManager* manager);
-
-  /**
-   * Releases installed userscripts. Safe if initialize was never called.
-   */
-  void shutdown();
-
-  /**
-   * Whether userscripts are applied. Defaults to true.
-   */
-  bool is_enabled();
-
-  /**
-   * Enables or disables userscript injection on the manager passed to
-   * initialize. Parsed scripts are kept so toggling back on does not re-read
-   * files from disk.
-   */
-  void set_enabled(bool enabled);
+    /** View where the prompt is being displayed at. */
+    View* view = nullptr;
+    /** Message displayed to the user. */
+    Glib::ustring message;
+    /** Whether the prompt contains sensitive information or not. */
+    bool sensitive = false;
+    /** Function to invoke after response to the prompt. */
+    callback_type on_submit;
+  };
 }

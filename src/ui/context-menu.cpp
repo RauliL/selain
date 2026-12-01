@@ -23,11 +23,12 @@
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
+#include <filesystem>
 #include <format>
 
 #include <selain/core/setting.hpp>
-#include <selain/ui/main-window.hpp>
 #include <selain/ui/view.hpp>
+#include <selain/ui/window.hpp>
 #include <selain/utils/string.hpp>
 #include <selain/utils/url.hpp>
 
@@ -394,7 +395,9 @@ namespace selain::ui
 
     if (const auto window = view->get_main_window())
     {
-      if (const auto setting = setting::get(*window, "search-engine"))
+      if (const auto setting = window->get_application().get_setting(
+        "search-engine"
+      ))
       {
         if (const auto host = utils::url::get_host(*setting))
         {
@@ -558,7 +561,7 @@ namespace selain::ui
     }
     if (const auto window = view->get_main_window())
     {
-      if (const auto manager = window->bookmark_manager())
+      if (const auto manager = window->get_application().get_bookmark_manager())
       {
         const Glib::ustring bookmark_title = (
           title && *title ? title : uri

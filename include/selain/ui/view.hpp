@@ -32,8 +32,8 @@
 
 namespace selain::ui
 {
-  class MainWindow;
   class Tab;
+  class Window;
 
   /**
    * Single browsable pane (Vim "window") containing a WebKit web view.
@@ -67,13 +67,13 @@ namespace selain::ui
      * Returns pointer to the main window that this view is associated with, or
      * `nullptr` if this view is not visible on any window.
      */
-    MainWindow* get_main_window();
+    Window* get_main_window();
 
     /**
      * Returns pointer to the main window that this view is associated with, or
      * `nullptr` if this view is not visible on any window.
      */
-    const MainWindow* get_main_window() const;
+    const Window* get_main_window() const;
 
     /**
      * Returns the URI that this view is displaying at the moment, or
@@ -192,10 +192,9 @@ namespace selain::ui
 
   protected:
     bool on_key_pressed(guint keyval, guint keycode, Gdk::ModifierType state);
-
-  private:
     void on_click_pressed(int n_press, double x, double y);
 
+  private:
     Glib::RefPtr<Gtk::EventControllerKey> m_key_controller;
     Glib::RefPtr<Gtk::GestureClick> m_click_gesture;
     WebKitWebView* m_web_view;

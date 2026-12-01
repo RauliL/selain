@@ -36,23 +36,82 @@ namespace selain::webkit
   class Context : public Glib::Object
   {
   public:
+    using ptr = Glib::RefPtr<Context>;
+    using const_ptr = Glib::RefPtr<const Context>;
+
     /**
      * Constructs new web context instance.
      */
-    static Glib::RefPtr<Context> create();
+    static ptr create();
 
     /**
      * Creates new web view using the wrapped web context and network session.
      */
     WebKitWebView* create_web_view();
 
+    /**
+     * Returns `true` if userscripts are currently enabled in this context.
+     */
+    inline bool get_userscripts_enabled() const
+    {
+      return m_userscripts_enabled;
+    }
+
+    /**
+     * Enables or disables userscript injection for this context. Parsed
+     * scripts are kept so toggling back on does not re-read files from disk.
+     */
+    void set_userscripts_enabled(bool enabled);
+
+    /**
+     * Removes previously installed userscripts from @p context and reloads
+     * them from disk.
+     */
+    void reload_userscripts();
+
+    /**
+     * Returns `true` if content filters are currently applied in this context.
+     */
+    inline bool get_adblock_enabled() const
+    {
+      return m_adblock_enabled;
+    }
+
+    /**
+     * Enables or disables content filters for this context. Compiled filters
+     * are kept so toggling back on does not recompile.
+     */
+    void set_adblock_enabled(bool enabled);
+
+    /**
+     * Loads one blocklist file and adds the compiled filter when ad blocking
+     * is enabled.
+     *
+     * @p identifier is the WebKit filter id (typically the file basename).
+     * Loading is asynchronous. Files may be Safari/WebKit content-blocker
+     * JSON, or Adblock Plus / EasyList text (converted automatically).
+     */
+    void load_blocklist(
+      const std::filesystem::path& path,
+      std::string_view identifier
+    );
+
   private:
     explicit Context();
     ~Context() override;
+
+    void clear_userscripts();
+    void load_adblock();
+    void clear_adblock();
 
   private:
     WebKitWebContext* m_context;
     WebKitNetworkSession* m_session;
     WebKitUserContentManager* m_user_content_manager;
+    std::vector<WebKitUserScript*> m_userscripts;
+    bool m_userscripts_enabled{true};
+    WebKitUserContentFilterStore* m_adblock_store{nullptr};
+    std::vector<WebKitUserContentFilter*> m_adblock_filters;
+    bool m_adblock_enabled{true};
   };
 }

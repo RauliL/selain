@@ -109,13 +109,4 @@ namespace selain
      */
     static bool clear(const std::filesystem::path& path = {});
   };
-
-  namespace session
-  {
-    bool is_restore_enabled();
-    void set_restore_enabled(bool enabled);
-
-    bool is_save_enabled();
-    void set_save_enabled(bool enabled);
-  }
 }

@@ -36,10 +36,13 @@ namespace selain::webkit
   class Settings : public Glib::Object
   {
   public:
+    using ptr = Glib::RefPtr<Settings>;
+    using const_ptr = Glib::RefPtr<const Settings>;
+
     /**
      * Constructs new web settings instance.
      */
-    static Glib::RefPtr<Settings> create();
+    static ptr create();
 
     void install(WebKitWebView* view);
 

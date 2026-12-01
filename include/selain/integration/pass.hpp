@@ -32,7 +32,7 @@ namespace selain::integration::pass
   class PasswordManager : public selain::PasswordManager
   {
   public:
-    static Glib::RefPtr<PasswordManager> create();
+    static ptr create();
 
     std::vector<Glib::ustring> find_entries(
       const Glib::ustring& host

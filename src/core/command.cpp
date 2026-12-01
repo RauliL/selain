@@ -1136,20 +1136,14 @@ cmd_set(
     const auto name = trim(args.substr(0, index));
     const auto value = trim(args.substr(index + 1));
 
-    finish(
-      callback,
-      selain::setting::set(window.get_application(), name, value)
-    );
+    finish(callback, window.get_application().set_setting(name, value));
     return;
   }
   if (!selain::utils::string::is_blank(args))
   {
     const auto name = trim(args);
 
-    if (const auto value = selain::setting::get(
-      window.get_application(),
-      name
-    ))
+    if (const auto value = window.get_application().get_setting(name))
     {
       window.show_info(std::format("  {}={}", name.raw(), value->raw()));
       finish(callback);

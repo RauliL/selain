@@ -140,6 +140,7 @@ namespace selain
     window = get_or_create_window();
 
     init_builtin_commands();
+    init_builtin_settings();
     init_keyboard_bindings();
     selain::theme::initialize();
     run_init(*window);
@@ -159,7 +160,7 @@ namespace selain
       }
       if (!restored)
       {
-        if (const auto homepage = setting::get(*this, "homepage"))
+        if (const auto homepage = get_setting("homepage"))
         {
           window->open_tab(*homepage);
         }

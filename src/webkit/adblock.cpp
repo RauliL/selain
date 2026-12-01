@@ -27,15 +27,6 @@
 #include <fstream>
 #include <iostream>
 
-#if 0
-#include <algorithm>
-#include <chrono>
-#include <sstream>
-#include <stdexcept>
-#include <utility>
-#include <vector>
-#endif
-
 #include <glibmm.h>
 
 #include <selain/adblock/easylist.hpp>

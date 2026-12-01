@@ -33,6 +33,7 @@
 #include <selain/core/history-manager.hpp>
 #include <selain/core/keyboard.hpp>
 #include <selain/core/password-manager.hpp>
+#include <selain/core/setting.hpp>
 #include <selain/webkit/context.hpp>
 #include <selain/webkit/settings.hpp>
 
@@ -46,12 +47,18 @@ namespace selain
   class Application : public Gtk::Application
   {
   public:
+    using ptr = Glib::RefPtr<Application>;
+    using const_ptr = Glib::RefPtr<const Application>;
     using command_mapping_type = std::unordered_map<
       Glib::ustring,
       command::callback_type
     >;
+    using setting_mapping_type = std::unordered_map<
+      Glib::ustring,
+      std::shared_ptr<setting::Setting>
+    >;
 
-    static inline Glib::RefPtr<Application> create()
+    static inline ptr create()
     {
       return Glib::RefPtr<Application>(new Application());
     }
@@ -60,7 +67,7 @@ namespace selain
      * Returns bookmark manager used by the browser, or empty handle if
      * bookmarks are not available.
      */
-    inline Glib::RefPtr<BookmarkManager>& get_bookmark_manager()
+    inline const BookmarkManager::ptr& get_bookmark_manager()
     {
       return m_bookmark_manager;
     }
@@ -69,7 +76,7 @@ namespace selain
      * Returns bookmark manager used by the browser, or empty handle if
      * bookmarks are not available.
      */
-    inline Glib::RefPtr<const BookmarkManager> get_bookmark_manager() const
+    inline BookmarkManager::const_ptr get_bookmark_manager() const
     {
       return m_bookmark_manager;
     }
@@ -78,7 +85,7 @@ namespace selain
      * Returns password manager used by the browser, or empty handle if
      * passwords are not available.
      */
-    inline Glib::RefPtr<PasswordManager>& get_password_manager()
+    inline const PasswordManager::ptr& get_password_manager()
     {
       return m_password_manager;
     }
@@ -87,7 +94,7 @@ namespace selain
      * Returns password manager used by the browser, or empty handle if
      * passwords are not available.
      */
-    inline Glib::RefPtr<const PasswordManager> get_password_manager() const
+    inline PasswordManager::const_ptr get_password_manager() const
     {
       return m_password_manager;
     }
@@ -95,7 +102,7 @@ namespace selain
     /**
      * Returns visit history manager used by the browser.
      */
-    inline const Glib::RefPtr<HistoryManager>& get_history_manager()
+    inline const HistoryManager::ptr& get_history_manager()
     {
       return m_history_manager;
     }
@@ -103,7 +110,7 @@ namespace selain
     /**
      * Returns visit history manager used by the browser.
      */
-    inline Glib::RefPtr<const HistoryManager> get_history_manager() const
+    inline HistoryManager::const_ptr get_history_manager() const
     {
       return m_history_manager;
     }
@@ -111,7 +118,7 @@ namespace selain
     /**
      * Returns WebKit context used for all browser views.
      */
-    inline const Glib::RefPtr<webkit::Context>& get_web_context()
+    inline const webkit::Context::ptr& get_web_context()
     {
       return m_web_context;
     }
@@ -119,7 +126,7 @@ namespace selain
     /**
      * Returns WebKit context used for all browser views.
      */
-    inline Glib::RefPtr<const webkit::Context> get_web_context() const
+    inline webkit::Context::const_ptr get_web_context() const
     {
       return m_web_context;
     }
@@ -127,7 +134,7 @@ namespace selain
     /**
      * Returns WebKit settings used for all browser views.
      */
-    inline const Glib::RefPtr<webkit::Settings>& get_web_settings()
+    inline const webkit::Settings::ptr& get_web_settings()
     {
       return m_web_settings;
     }
@@ -136,7 +143,7 @@ namespace selain
     /**
      * Returns WebKit settings used for all browser views.
      */
-    inline const Glib::RefPtr<const webkit::Settings> get_web_settings() const
+    inline const webkit::Settings::const_ptr get_web_settings() const
     {
       return m_web_settings;
     }
@@ -163,6 +170,29 @@ namespace selain
     std::vector<Glib::ustring> get_command_names() const;
 
     /**
+     * Returns value of an setting as a string, or `std::nullopt` if the setting
+     * does not exist.
+     */
+    std::optional<Glib::ustring> get_setting(const Glib::ustring& key) const;
+
+    /**
+     * Sets value of an setting.
+     *
+     * If the value was changes successfully, `std::nullopt` will be returned.
+     * Otherwise an error message describing why the setting could not be changed
+     * is returned instead.
+     */
+    setting::Setting::set_result_type set_setting(
+      const Glib::ustring& key,
+      const Glib::ustring& value
+    );
+
+    /**
+     * Returns names of all recognized settings in alphabetically sorted list.
+     */
+    std::vector<Glib::ustring> get_setting_names() const;
+
+    /**
      * Inserts new keyboard binding sequence.
      *
      * @param sequence Sequence of keys that makes up the binding.
@@ -187,7 +217,7 @@ namespace selain
     /**
      * Returns top keyboard mapping used by the application.
      */
-    inline std::shared_ptr<keyboard::Mapping>& get_keyboard_mapping()
+    inline const keyboard::Mapping::ptr& get_keyboard_mapping()
     {
       return m_keyboard_mapping;
     }
@@ -195,7 +225,7 @@ namespace selain
     /**
      * Returns top keyboard mapping used by the application.
      */
-    inline std::shared_ptr<const keyboard::Mapping> get_keyboard_mapping() const
+    inline keyboard::Mapping::const_ptr get_keyboard_mapping() const
     {
       return m_keyboard_mapping;
     }
@@ -210,6 +240,12 @@ namespace selain
     void init_builtin_commands();
 
     /**
+     * Initializes all builtin settings. Must be called during the application
+     * startup before the UI is being shown.
+     */
+    void init_builtin_settings();
+
+    /**
      * Initializes all builtin keyboard bindings. Must be called during the
      * application startup before the UI is being shown.
      */
@@ -222,21 +258,31 @@ namespace selain
     void run_init(ui::MainWindow& window);
 
   private:
-    Application();
+    explicit Application();
 
   private:
+    /** Whether the initialization script has already been run or not. */
     bool m_init_run = false;
-    Glib::RefPtr<BookmarkManager> m_bookmark_manager;
-    Glib::RefPtr<PasswordManager> m_password_manager;
-    Glib::RefPtr<HistoryManager> m_history_manager;
-    Glib::RefPtr<webkit::Context> m_web_context;
-    Glib::RefPtr<webkit::Settings> m_web_settings;
+    /** Optional bookmark manager instance for bookmark handling. */
+    BookmarkManager::ptr m_bookmark_manager;
+    /** Optional password manager instance for password handling. */
+    PasswordManager::ptr m_password_manager;
+    /** Optional browsing history manager instance. */
+    HistoryManager::ptr m_history_manager;
+    /** Shared WebKit context for all browser views. */
+    webkit::Context::ptr m_web_context;
+    /** Shared WebKit settings for all browser views. */
+    webkit::Settings::ptr m_web_settings;
     /** Whether builtin commands have been initialized or not. */
     bool m_commands_initialized = false;
     /** Mapping for builtin commands. */
     command_mapping_type m_command_mapping;
+    /** Whether builtin settings have been initialized or not. */
+    bool m_settings_initialized = false;
+    /** Mapping for builtin settings. */
+    setting_mapping_type m_setting_mapping;
     /** Top keyboard mapping used by the application. */
-    std::shared_ptr<keyboard::Mapping> m_keyboard_mapping;
+    keyboard::Mapping::ptr m_keyboard_mapping;
     /** Whether keyboard bindings have been initialized or not. */
     bool m_keyboard_initialized = false;
   };

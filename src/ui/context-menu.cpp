@@ -394,8 +394,7 @@ namespace selain::ui
 
     if (const auto window = view->get_main_window())
     {
-      if (const auto setting = setting::get(
-        window->get_application(),
+      if (const auto setting = window->get_application().get_setting(
         "search-engine"
       ))
       {

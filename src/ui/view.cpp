@@ -462,7 +462,7 @@ namespace selain::ui
     }
     if (const auto window = get_main_window())
     {
-      search_engine = setting::get(window->get_application(), "search-engine");
+      search_engine = window->get_application().get_setting("search-engine");
     }
     resolved = utils::url::resolve_navigation_uri(uri, search_engine);
     if (resolved && !resolved->empty())

@@ -211,7 +211,7 @@ namespace selain::ui
           return;
         }
         // Complete setting name: ":set en" → ":set enable-javascript"
-        candidates = setting::names();
+        candidates = window.get_application().get_setting_names();
       }
       else if (is_uri_command(command_name))
       {

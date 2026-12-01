@@ -48,7 +48,7 @@ namespace selain::webkit
   static WebKitNetworkSession* create_network_session();
   static void install_scroll_helper(WebKitUserContentManager* manager);
 
-  Glib::RefPtr<Context>
+  Context::ptr
   Context::create()
   {
     return Glib::make_refptr_for_instance<Context>(new Context());

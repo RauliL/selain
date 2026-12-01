@@ -36,10 +36,13 @@ namespace selain::webkit
   class Context : public Glib::Object
   {
   public:
+    using ptr = Glib::RefPtr<Context>;
+    using const_ptr = Glib::RefPtr<const Context>;
+
     /**
      * Constructs new web context instance.
      */
-    static Glib::RefPtr<Context> create();
+    static ptr create();
 
     /**
      * Creates new web view using the wrapped web context and network session.

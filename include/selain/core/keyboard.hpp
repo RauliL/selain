@@ -41,10 +41,9 @@ namespace selain::keyboard
 
   struct Mapping
   {
-    using mapping_type = std::unordered_map<
-      std::uint32_t,
-      std::shared_ptr<Mapping>
-    >;
+    using ptr = std::shared_ptr<Mapping>;
+    using const_ptr = std::shared_ptr<const Mapping>;
+    using mapping_type = std::unordered_map<std::uint32_t, ptr>;
 
     std::uint32_t value;
     Glib::ustring command;

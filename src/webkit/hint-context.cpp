@@ -23,7 +23,6 @@
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
-#include "selain/core/theme.hpp"
 #include <atomic>
 #include <cctype>
 #include <mutex>
@@ -32,7 +31,7 @@
 #include <cmrc/cmrc.hpp>
 #include <inja/inja.hpp>
 
-#include <selain/core/setting.hpp>
+#include <selain/core/theme.hpp>
 #include <selain/ui/main-window.hpp>
 #include <selain/ui/view.hpp>
 #include <selain/utils/string.hpp>
@@ -353,7 +352,7 @@ namespace selain::webkit
     if (const auto window = tab.get_main_window())
     {
       data["hint-chars"] = utils::string::js_string_escape(
-        setting::get(window->get_application(), "hint-chars")
+        window->get_application().get_setting("hint-chars")
           .value_or("")
           .raw()
       );

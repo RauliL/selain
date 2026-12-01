@@ -121,7 +121,7 @@ namespace selain
     }
   }
 
-  Glib::RefPtr<HistoryManager>
+  HistoryManager::ptr
   HistoryManager::create(const std::filesystem::path& path)
   {
     return Glib::make_refptr_for_instance<HistoryManager>(

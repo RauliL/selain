@@ -28,7 +28,7 @@
 
 namespace selain::webkit
 {
-  Glib::RefPtr<Settings>
+  Settings::ptr
   Settings::create()
   {
     return Glib::make_refptr_for_instance<Settings>(new Settings());

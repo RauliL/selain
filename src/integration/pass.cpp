@@ -262,7 +262,7 @@ namespace selain::integration::pass
     return entry.substr(slash + 1);
   }
 
-  Glib::RefPtr<PasswordManager>
+  PasswordManager::ptr
   PasswordManager::create()
   {
     return Glib::make_refptr_for_instance<PasswordManager>(

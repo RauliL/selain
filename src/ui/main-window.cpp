@@ -385,7 +385,7 @@ namespace selain::ui
 
       return nullptr;
     }
-    if (const auto setting = setting::get(*m_application, "search-engine"))
+    if (const auto setting = m_application->get_setting("search-engine"))
     {
       return open_tab(utils::url::build_search_uri(*setting, query), focus);
     }

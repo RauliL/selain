@@ -487,7 +487,7 @@ namespace selain::ui
   void
   MainWindow::persist_closed_tabs()
   {
-    if (!session::is_save_enabled())
+    if (!get_application().get_session_save_enabled())
     {
       return;
     }
@@ -610,7 +610,7 @@ namespace selain::ui
   void
   MainWindow::request_session_save()
   {
-    if (m_session_restoring || !session::is_save_enabled())
+    if (m_session_restoring || !get_application().get_session_save_enabled())
     {
       return;
     }
@@ -635,7 +635,7 @@ namespace selain::ui
     {
       m_session_save_connection.disconnect();
     }
-    if (!force && !session::is_save_enabled())
+    if (!force && !get_application().get_session_save_enabled())
     {
       return;
     }

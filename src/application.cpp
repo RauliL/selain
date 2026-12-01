@@ -151,7 +151,7 @@ namespace selain
     {
       bool restored = false;
 
-      if (session::is_restore_enabled())
+      if (get_session_restore_enabled())
       {
         if (const auto session = SessionStore::load())
         {

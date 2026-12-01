@@ -30,7 +30,6 @@
 
 #include <selain/config.hpp>
 
-#include <selain/core/session.hpp>
 #include <selain/core/setting.hpp>
 
 namespace
@@ -396,12 +395,24 @@ namespace selain
       SELAIN_DEFAULT_SEARCH_ENGINE
     );
     m_setting_mapping["session-restore"] = std::make_shared<BoolSetting>(
-      session::is_restore_enabled,
-      session::set_restore_enabled
+      [this]()
+      {
+        return get_session_restore_enabled();
+      },
+      [this](bool enabled)
+      {
+        set_session_restore_enabled(enabled);
+      }
     );
     m_setting_mapping["session-save"] = std::make_shared<BoolSetting>(
-      session::is_save_enabled,
-      session::set_save_enabled
+      [this]()
+      {
+        return get_session_save_enabled();
+      },
+      [this](bool enabled)
+      {
+        set_session_save_enabled(enabled);
+      }
     );
     m_setting_mapping["userscripts"] = std::make_shared<BoolSetting>(
       [this]()

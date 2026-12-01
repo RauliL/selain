@@ -149,6 +149,38 @@ namespace selain
     }
 
     /**
+     * Whether tabs are restored from the saved session on startup.
+     */
+    inline bool get_session_restore_enabled() const
+    {
+      return m_session_restore_enabled;
+    }
+
+    /**
+     * Enables or disables restoring tabs from the saved session on startup.
+     */
+    inline void set_session_restore_enabled(bool enabled)
+    {
+      m_session_restore_enabled = enabled;
+    }
+
+    /**
+     * Whether the open session and closed-tab stack are written to disk.
+     */
+    inline bool get_session_save_enabled() const
+    {
+      return m_session_save_enabled;
+    }
+
+    /**
+     * Enables or disables writing the open session and closed-tab stack.
+     */
+    inline void set_session_save_enabled(bool enabled)
+    {
+      m_session_save_enabled = enabled;
+    }
+
+    /**
      * Returns mapping used for builtin commands.
      */
     inline command_mapping_type& get_command_mapping()
@@ -263,6 +295,10 @@ namespace selain
   private:
     /** Whether the initialization script has already been run or not. */
     bool m_init_run = false;
+    /** Whether tabs are restored from the session file on startup. */
+    bool m_session_restore_enabled{true};
+    /** Whether the open session and closed-tab stack are written to disk. */
+    bool m_session_save_enabled{true};
     /** Optional bookmark manager instance for bookmark handling. */
     BookmarkManager::ptr m_bookmark_manager;
     /** Optional password manager instance for password handling. */

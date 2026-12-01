@@ -29,6 +29,7 @@
 
 #include <selain/core/bookmark-manager.hpp>
 #include <selain/core/history-manager.hpp>
+#include <selain/core/keyboard.hpp>
 #include <selain/core/password-manager.hpp>
 #include <selain/webkit/context.hpp>
 #include <selain/webkit/settings.hpp>
@@ -133,8 +134,52 @@ namespace selain
       return m_web_settings;
     }
 
+    /**
+     * Inserts new keyboard binding sequence.
+     *
+     * @param sequence Sequence of keys that makes up the binding.
+     * @param command Command to be run when sequence has been typed.
+     * @return Boolean value `true` if the keyboard sequence was successfully
+     *         added, `false` if it could not be added for some reason.
+     */
+    bool add_binding(
+      const Glib::ustring& sequence,
+      const Glib::ustring& command
+    );
+
+    /**
+     * Removes an already existing keyboard binding sequence.
+     *
+     * @param sequence Sequence of keys that make up the binding to remove.
+     * @return Boolean value `true` if given keyboard sequence was found and
+     *         successfully removed, `false` if it does not exist.
+     */
+    bool remove_binding(const Glib::ustring& sequence);
+
+    /**
+     * Returns top keyboard mapping used by the application.
+     */
+    inline std::shared_ptr<keyboard::Mapping>& get_keyboard_mapping()
+    {
+      return m_keyboard_mapping;
+    }
+
+    /**
+     * Returns top keyboard mapping used by the application.
+     */
+    inline std::shared_ptr<const keyboard::Mapping> get_keyboard_mapping() const
+    {
+      return m_keyboard_mapping;
+    }
+
   protected:
     ui::MainWindow* get_or_create_window();
+
+    /**
+     * Initializes all builtin keyboard bindings. Must be called during the
+     * application startup before the UI is being shown.
+     */
+    void init_keyboard_bindings();
 
     int on_command_line(
       const Glib::RefPtr<Gio::ApplicationCommandLine>& command_line
@@ -147,13 +192,15 @@ namespace selain
 
   private:
     bool m_command_initialized = false;
-    bool m_keyboard_initialized = false;
-    bool m_theme_initialized = false;
     bool m_init_run = false;
     Glib::RefPtr<BookmarkManager> m_bookmark_manager;
     Glib::RefPtr<PasswordManager> m_password_manager;
     Glib::RefPtr<HistoryManager> m_history_manager;
     Glib::RefPtr<webkit::Context> m_web_context;
     Glib::RefPtr<webkit::Settings> m_web_settings;
+    /** Top keyboard mapping used by the application. */
+    std::shared_ptr<keyboard::Mapping> m_keyboard_mapping;
+    /** Whether keyboard bindings have been initialized or not. */
+    bool m_keyboard_initialized = false;
   };
 }

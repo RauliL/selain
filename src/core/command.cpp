@@ -947,7 +947,7 @@ require_enum_arg(
 
 static void
 cmd_bind(
-  selain::ui::MainWindow&,
+  selain::ui::MainWindow& window,
   Glib::ustring args,
   selain::command::result_callback_type callback
 )
@@ -964,8 +964,12 @@ cmd_bind(
     finish(callback, "Missing command.");
     return;
   }
-  selain::keyboard::bind(sequence, args);
-  finish(callback);
+  if (window.get_application().add_binding(sequence, args))
+  {
+    finish(callback);
+    return;
+  }
+  finish(callback, "Unable to register binding.");
 }
 
 static void
@@ -1229,7 +1233,7 @@ cmd_tab(
 
 static void
 cmd_unbind(
-  selain::ui::MainWindow&,
+  selain::ui::MainWindow& window,
   Glib::ustring args,
   selain::command::result_callback_type callback
 )
@@ -1240,7 +1244,7 @@ cmd_unbind(
     finish(callback, "Missing sequence.");
     return;
   }
-  if (selain::keyboard::unbind(args))
+  if (window.get_application().remove_binding(args))
   {
     finish(callback);
     return;

@@ -30,12 +30,37 @@
 namespace selain::keyboard
 {
   /**
-   * Initializes all builtin keyboard bindings. Must be called during the
-   * application startup before the UI is being shown.
+   * Enumeration of different key modifiers.
    */
-  void initialize();
+  enum class Modifier
+  {
+    NONE,
+    CONTROL,
+    ALT,
+  };
 
-  void bind(const Glib::ustring&, const Glib::ustring&);
+  struct Mapping
+  {
+    using mapping_type = std::unordered_map<
+      std::uint32_t,
+      std::shared_ptr<Mapping>
+    >;
 
-  bool unbind(const Glib::ustring&);
+    std::uint32_t value;
+    Glib::ustring command;
+    mapping_type mapping;
+    mapping_type control_mapping;
+    mapping_type alt_mapping;
+
+    inline bool has_child_mappings() const
+    {
+      return (
+        !mapping.empty() ||
+        !control_mapping.empty() ||
+        !alt_mapping.empty()
+      );
+    }
+
+    mapping_type& select(Modifier modifier);
+  };
 }

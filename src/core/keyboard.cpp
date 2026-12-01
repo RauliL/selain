@@ -24,89 +24,186 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 #include <chrono>
-#include <vector>
 
 #include <selain/core/keyboard.hpp>
 #include <selain/ui/main-window.hpp>
 
-namespace selain::keyboard
+namespace selain
 {
-  using selain::ui::MainWindow;
-  using selain::ui::Tab;
-
-  enum class Modifier
-  {
-    NONE,
-    CONTROL,
-    ALT
-  };
-
-  struct Mapping
-  {
-    using mapping_type = std::unordered_map<
-      std::uint32_t,
-      std::shared_ptr<Mapping>
-    >;
-
-    std::uint32_t value;
-    Glib::ustring command;
-    mapping_type mapping;
-    mapping_type control_mapping;
-    mapping_type alt_mapping;
-
-    inline bool has_child_mappings() const
-    {
-      return (
-        !mapping.empty() ||
-        !control_mapping.empty() ||
-        !alt_mapping.empty()
-      );
-    }
-
-    mapping_type& select(Modifier modifier)
-    {
-      switch (modifier)
-      {
-        case Modifier::CONTROL:
-          return control_mapping;
-
-        case Modifier::ALT:
-          return alt_mapping;
-
-        default:
-          return mapping;
-      }
-    }
-  };
-
-  static Modifier
+  static keyboard::Modifier
   parse_modifier(const Glib::ustring& sequence, Glib::ustring::size_type& i)
   {
     if (i + 1 >= sequence.length())
     {
-      return Modifier::NONE;
+      return keyboard::Modifier::NONE;
     }
     if (sequence[i] == '^')
     {
       ++i;
 
-      return Modifier::CONTROL;
+      return keyboard::Modifier::CONTROL;
     }
     if (sequence[i] == '~')
     {
       ++i;
 
-      return Modifier::ALT;
+      return keyboard::Modifier::ALT;
     }
 
-    return Modifier::NONE;
+    return keyboard::Modifier::NONE;
   }
 
-  static constexpr int keypress_timeout = 2;
-  static std::shared_ptr<Mapping> top_mapping;
-
-  void initialize()
+  static guint
+  parse_key_token(const Glib::ustring& sequence, Glib::ustring::size_type& i)
   {
+    if (sequence[i] == '<')
+    {
+      const auto end = sequence.find('>', i + 1);
+
+      if (end != Glib::ustring::npos && end > i + 1)
+      {
+        std::string name;
+        guint keyval;
+
+        name.reserve(end - i - 1);
+        for (auto j = i + 1; j < end; ++j)
+        {
+          name += static_cast<char>(sequence[j]);
+        }
+        keyval = gdk_keyval_from_name(name.c_str());
+        if (keyval != GDK_KEY_VoidSymbol)
+        {
+          i = end;
+
+          return keyval;
+        }
+      }
+    }
+
+    return gdk_unicode_to_keyval(sequence[i]);
+  }
+
+  bool
+  Application::add_binding(
+    const Glib::ustring& sequence,
+    const Glib::ustring& command
+  )
+  {
+    const auto length = sequence.length();
+    std::shared_ptr<keyboard::Mapping> current_mapping;
+
+    if (!length)
+    {
+      return false;
+    }
+
+    if (!m_keyboard_mapping)
+    {
+      m_keyboard_mapping = std::make_shared<keyboard::Mapping>();
+    }
+    current_mapping = m_keyboard_mapping;
+
+    for (Glib::ustring::size_type i = 0; i < length; ++i)
+    {
+      const auto modifier = parse_modifier(sequence, i);
+      const auto c = parse_key_token(sequence, i);
+      auto& map = current_mapping->select(modifier);
+      auto entry = map.find(c);
+
+      if (entry == std::end(map))
+      {
+        auto next_mapping = std::make_shared<keyboard::Mapping>();
+
+        next_mapping->value = c;
+        map[c] = next_mapping;
+        current_mapping = next_mapping;
+      } else {
+        current_mapping = entry->second;
+      }
+    }
+
+    current_mapping->command = command;
+
+    return true;
+  }
+
+  bool
+  Application::remove_binding(const Glib::ustring& sequence)
+  {
+    struct Step
+    {
+      std::shared_ptr<keyboard::Mapping> parent;
+      keyboard::Modifier modifier;
+      std::uint32_t key;
+    };
+
+    const auto length = sequence.length();
+    std::shared_ptr<keyboard::Mapping> current_mapping;
+    std::vector<Step> path;
+
+    if (!length || !m_keyboard_mapping)
+    {
+      return false;
+    }
+    current_mapping = m_keyboard_mapping;
+
+    for (Glib::ustring::size_type i = 0; i < length; ++i)
+    {
+      const auto modifier = parse_modifier(sequence, i);
+      const auto c = parse_key_token(sequence, i);
+      auto& map = current_mapping->select(modifier);
+      auto entry = map.find(c);
+
+      if (entry == std::end(map))
+      {
+        return false;
+      }
+
+      path.push_back({current_mapping, modifier, c});
+      current_mapping = entry->second;
+    }
+
+    if (current_mapping->command.empty())
+    {
+      return false;
+    }
+    current_mapping->command.clear();
+
+    // Remove empty mappings from the leaf upward so orphaned prefixes
+    // do not linger after the binding has been removed.
+    for (auto it = path.rbegin(); it != path.rend(); ++it)
+    {
+      auto& map = it->parent->select(it->modifier);
+      auto entry = map.find(it->key);
+
+      if (entry == std::end(map))
+      {
+        break;
+      }
+
+      const auto& node = entry->second;
+
+      if (!node->command.empty() || node->has_child_mappings())
+      {
+        break;
+      }
+      map.erase(entry);
+    }
+
+    return true;
+  }
+
+  void
+  Application::init_keyboard_bindings()
+  {
+    if (m_keyboard_initialized)
+    {
+      return;
+    }
+    m_keyboard_initialized = true;
+
+    #define bind(x, y) add_binding((x), (y))
+
     // Switching between modes.
     bind(":", "command :");
     bind("i", "insert");
@@ -201,152 +298,39 @@ namespace selain::keyboard
 
     // Developer tools.
     bind("<F12>", "inspector");
+
+    #undef bind
   }
+}
 
-  static guint
-  parse_key_token(const Glib::ustring& sequence, Glib::ustring::size_type& i)
+namespace selain::keyboard
+{
+  Mapping::mapping_type&
+  Mapping::select(Modifier modifier)
   {
-    if (sequence[i] == '<')
+    switch (modifier)
     {
-      const auto end = sequence.find('>', i + 1);
+      case Modifier::CONTROL:
+        return control_mapping;
 
-      if (end != Glib::ustring::npos && end > i + 1)
-      {
-        std::string name;
-        guint keyval;
+      case Modifier::ALT:
+        return alt_mapping;
 
-        name.reserve(end - i - 1);
-        for (auto j = i + 1; j < end; ++j)
-        {
-          name += static_cast<char>(sequence[j]);
-        }
-        keyval = gdk_keyval_from_name(name.c_str());
-        if (keyval != GDK_KEY_VoidSymbol)
-        {
-          i = end;
-
-          return keyval;
-        }
-      }
+      default:
+        return mapping;
     }
-
-    return gdk_unicode_to_keyval(sequence[i]);
-  }
-
-  void
-  bind(const Glib::ustring& sequence, const Glib::ustring& command)
-  {
-    const auto length = sequence.length();
-    std::shared_ptr<Mapping> current_mapping;
-
-    if (!length)
-    {
-      return;
-    }
-
-    if (!top_mapping)
-    {
-      top_mapping = std::make_shared<keyboard::Mapping>();
-    }
-    current_mapping = top_mapping;
-
-    for (Glib::ustring::size_type i = 0; i < length; ++i)
-    {
-      const auto modifier = parse_modifier(sequence, i);
-      const auto c = parse_key_token(sequence, i);
-      auto& map = current_mapping->select(modifier);
-      auto entry = map.find(c);
-
-      if (entry == std::end(map))
-      {
-        auto next_mapping = std::make_shared<keyboard::Mapping>();
-
-        next_mapping->value = c;
-        map[c] = next_mapping;
-        current_mapping = next_mapping;
-      } else {
-        current_mapping = entry->second;
-      }
-    }
-
-    current_mapping->command = command;
-  }
-
-  bool
-  unbind(const Glib::ustring& sequence)
-  {
-    struct Step
-    {
-      std::shared_ptr<Mapping> parent;
-      Modifier modifier;
-      std::uint32_t key;
-    };
-
-    const auto length = sequence.length();
-    std::shared_ptr<Mapping> current_mapping;
-    std::vector<Step> path;
-
-    if (!length || !top_mapping)
-    {
-      return false;
-    }
-    current_mapping = top_mapping;
-
-    for (Glib::ustring::size_type i = 0; i < length; ++i)
-    {
-      const auto modifier = parse_modifier(sequence, i);
-      const auto c = parse_key_token(sequence, i);
-      auto& map = current_mapping->select(modifier);
-      auto entry = map.find(c);
-
-      if (entry == std::end(map))
-      {
-        return false;
-      }
-
-      path.push_back({current_mapping, modifier, c});
-      current_mapping = entry->second;
-    }
-
-    if (current_mapping->command.empty())
-    {
-      return false;
-    }
-    current_mapping->command.clear();
-
-    // Remove empty mappings from the leaf upward so orphaned prefixes
-    // do not linger after the binding has been removed.
-    for (auto it = path.rbegin(); it != path.rend(); ++it)
-    {
-      auto& map = it->parent->select(it->modifier);
-      auto entry = map.find(it->key);
-
-      if (entry == std::end(map))
-      {
-        break;
-      }
-
-      const auto& node = entry->second;
-
-      if (!node->command.empty() || node->has_child_mappings())
-      {
-        break;
-      }
-      map.erase(entry);
-    }
-
-    return true;
   }
 
   static bool
   key_event_normal_mode(
-    MainWindow& window,
+    ui::MainWindow& window,
     guint keyval,
     Gdk::ModifierType state
   )
   {
     using namespace std::chrono;
 
+    static constexpr int keypress_timeout = 2;
     static std::shared_ptr<Mapping> last_mapping;
     static time_point<system_clock> last_keypress;
 
@@ -375,7 +359,7 @@ namespace selain::keyboard
 
     if (!last_mapping)
     {
-      last_mapping = top_mapping;
+      last_mapping = window.get_application().get_keyboard_mapping();
     }
     last_keypress = now;
 
@@ -411,7 +395,7 @@ namespace selain::keyboard
   }
 
   static bool
-  key_event_insert_mode(MainWindow& window, guint keyval)
+  key_event_insert_mode(ui::MainWindow& window, guint keyval)
   {
     if (keyval == GDK_KEY_Escape)
     {
@@ -425,8 +409,8 @@ namespace selain::keyboard
 
   static bool
   key_event_hint_mode(
-    MainWindow& window,
-    Tab& tab,
+    ui::MainWindow& window,
+    ui::Tab& tab,
     guint keyval,
     Gdk::ModifierType state
   )
@@ -457,7 +441,7 @@ namespace selain::keyboard
     }
     else if (!static_cast<bool>(state & Gdk::ModifierType::CONTROL_MASK))
     {
-      const auto c = ::gdk_keyval_to_unicode(keyval);
+      const auto c = gdk_keyval_to_unicode(keyval);
 
       if (context && std::isalnum(c))
       {
@@ -472,7 +456,7 @@ namespace selain::keyboard
   on_tab_key_pressed(
     guint keyval,
     Gdk::ModifierType state,
-    Tab* tab
+    ui::Tab* tab
   )
   {
     const auto window = tab->get_main_window();

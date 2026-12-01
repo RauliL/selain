@@ -29,7 +29,6 @@
 #include <iostream>
 
 #include <selain/config.hpp>
-#include <selain/core/keyboard.hpp>
 #include <selain/core/session.hpp>
 #include <selain/core/setting.hpp>
 #include <selain/core/theme.hpp>
@@ -146,23 +145,9 @@ namespace selain
       m_command_initialized = true;
     }
 
-    if (!m_keyboard_initialized)
-    {
-      selain::keyboard::initialize();
-      m_keyboard_initialized = true;
-    }
-
-    if (!m_theme_initialized)
-    {
-      selain::theme::initialize();
-      m_theme_initialized = true;
-    }
-
-    if (!m_init_run)
-    {
-      run_init(*window);
-      m_init_run = true;
-    }
+    init_keyboard_bindings();
+    selain::theme::initialize();
+    run_init(*window);
 
     window->present();
 
@@ -203,10 +188,12 @@ namespace selain
       "init.selain"
     );
 
-    if (!std::filesystem::exists(path))
+    if (m_init_run || !std::filesystem::exists(path))
     {
       return;
     }
+
+    m_init_run = true;
 
     window.run_script(
       path,

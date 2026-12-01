@@ -26,6 +26,8 @@
 #include <algorithm>
 #include <cctype>
 
+#include <glib.h>
+
 #include <selain/userscript/metadata.hpp>
 
 namespace selain::userscript
@@ -109,6 +111,212 @@ namespace selain::userscript
 
       return body;
     }
+
+    bool
+    has_http_scheme(std::string_view value)
+    {
+      return (
+        value.size() >= 7 &&
+        equals_ignore_case(value.substr(0, 7), "http://")
+      ) || (
+        value.size() >= 8 &&
+        equals_ignore_case(value.substr(0, 8), "https://")
+      );
+    }
+
+    void
+    resolve_grants(ParsedScript& script)
+    {
+      bool saw_none = false;
+      bool saw_other = false;
+
+      for (const auto& raw : script.grants_raw)
+      {
+        if (raw == "none")
+        {
+          saw_none = true;
+          continue;
+        }
+
+        saw_other = true;
+
+        if (const auto grant = parse_grant(raw))
+        {
+          if (
+            std::find(script.grants.begin(), script.grants.end(), *grant) ==
+            script.grants.end()
+          )
+          {
+            script.grants.push_back(*grant);
+          }
+        } else {
+          script.warnings.push_back("Unsupported @grant: " + raw);
+        }
+      }
+
+      if (script.grants_raw.empty() || saw_none)
+      {
+        script.grant_none = true;
+        script.grants.clear();
+        script.grant_names.clear();
+
+        if (!script.grants_raw.empty())
+        {
+          script.grant_names.emplace_back("none");
+        }
+        if (saw_none && saw_other)
+        {
+          script.warnings.push_back(
+            "@grant none overrides other @grant entries."
+          );
+        }
+
+        return;
+      }
+
+      script.grant_none = false;
+      script.grant_names.clear();
+
+      for (const auto grant : script.grants)
+      {
+        script.grant_names.emplace_back(grant_name(grant));
+      }
+      for (const auto& raw : script.grants_raw)
+      {
+        if (raw != "none" && !parse_grant(raw))
+        {
+          script.grant_names.push_back(raw);
+        }
+      }
+    }
+  }
+
+  std::string_view
+  grant_name(Grant grant)
+  {
+    switch (grant)
+    {
+      case Grant::GetValue:
+        return "GM.getValue";
+      case Grant::SetValue:
+        return "GM.setValue";
+      case Grant::DeleteValue:
+        return "GM.deleteValue";
+      case Grant::ListValues:
+        return "GM.listValues";
+      case Grant::XmlHttpRequest:
+        return "GM.xmlHttpRequest";
+      case Grant::GetResourceUrl:
+        return "GM.getResourceUrl";
+      case Grant::Notification:
+        return "GM.notification";
+      case Grant::OpenInTab:
+        return "GM.openInTab";
+      case Grant::RegisterMenuCommand:
+        return "GM.registerMenuCommand";
+      case Grant::SetClipboard:
+        return "GM.setClipboard";
+      case Grant::Info:
+        return "GM.info";
+      case Grant::UnsafeWindow:
+        return "unsafeWindow";
+    }
+
+    return {};
+  }
+
+  std::optional<Grant>
+  parse_grant(std::string_view name)
+  {
+    if (name == "GM.getValue" || name == "GM_getValue")
+    {
+      return Grant::GetValue;
+    }
+    if (name == "GM.setValue" || name == "GM_setValue")
+    {
+      return Grant::SetValue;
+    }
+    if (name == "GM.deleteValue" || name == "GM_deleteValue")
+    {
+      return Grant::DeleteValue;
+    }
+    if (name == "GM.listValues" || name == "GM_listValues")
+    {
+      return Grant::ListValues;
+    }
+    if (name == "GM.xmlHttpRequest" || name == "GM_xmlhttpRequest")
+    {
+      return Grant::XmlHttpRequest;
+    }
+    if (
+      name == "GM.getResourceUrl" ||
+      name == "GM.getResourceURL" ||
+      name == "GM_getResourceUrl" ||
+      name == "GM_getResourceURL"
+    )
+    {
+      return Grant::GetResourceUrl;
+    }
+    if (name == "GM.notification" || name == "GM_notification")
+    {
+      return Grant::Notification;
+    }
+    if (name == "GM.openInTab" || name == "GM_openInTab")
+    {
+      return Grant::OpenInTab;
+    }
+    if (name == "GM.registerMenuCommand" || name == "GM_registerMenuCommand")
+    {
+      return Grant::RegisterMenuCommand;
+    }
+    if (name == "GM.setClipboard" || name == "GM_setClipboard")
+    {
+      return Grant::SetClipboard;
+    }
+    if (name == "GM.info" || name == "GM_info")
+    {
+      return Grant::Info;
+    }
+    if (name == "unsafeWindow")
+    {
+      return Grant::UnsafeWindow;
+    }
+
+    return std::nullopt;
+  }
+
+  bool
+  ParsedScript::has_grant(Grant grant) const
+  {
+    return std::find(grants.begin(), grants.end(), grant) != grants.end();
+  }
+
+  std::string
+  make_script_id(
+    std::string_view path,
+    std::string_view script_namespace,
+    std::string_view name
+  )
+  {
+    const std::string material = std::string(path) +
+      "\n" + std::string(script_namespace) +
+      "\n" + std::string(name);
+    const auto checksum = g_compute_checksum_for_string(
+      G_CHECKSUM_SHA256,
+      material.data(),
+      static_cast<gssize>(material.size())
+    );
+
+    if (!checksum)
+    {
+      return {};
+    }
+
+    std::string id(checksum);
+
+    g_free(checksum);
+
+    return id;
   }
 
   std::optional<std::string>
@@ -197,6 +405,7 @@ namespace selain::userscript
 
     ParsedScript script;
 
+    script.script_meta_str = std::string(source.substr(start, block_end - start));
     script.source = strip_metadata_block(source, start, body_end);
 
     std::size_t line_begin = 0;
@@ -254,6 +463,89 @@ namespace selain::userscript
           script.name = std::string(value);
         }
       }
+      else if (key == "namespace")
+      {
+        script.script_namespace = std::string(value);
+      }
+      else if (key == "description")
+      {
+        script.description = std::string(value);
+      }
+      else if (key == "version")
+      {
+        script.version = std::string(value);
+      }
+      else if (key == "author")
+      {
+        script.author = std::string(value);
+      }
+      else if (key == "homepage" || key == "homepageURL")
+      {
+        script.homepage = std::string(value);
+      }
+      else if (key == "supportURL")
+      {
+        script.support_url = std::string(value);
+      }
+      else if (key == "grant")
+      {
+        if (value.empty())
+        {
+          script.warnings.push_back("Ignoring empty @grant.");
+        } else {
+          script.grants_raw.emplace_back(value);
+        }
+      }
+      else if (key == "require")
+      {
+        if (!has_http_scheme(value))
+        {
+          if (!value.empty())
+          {
+            script.warnings.push_back(
+              "Unsupported @require URL: " + std::string(value)
+            );
+          }
+        } else {
+          script.require_urls.emplace_back(value);
+        }
+      }
+      else if (key == "resource")
+      {
+        const auto split = value.find_first_of(" \t");
+
+        if (split == std::string_view::npos)
+        {
+          if (!value.empty())
+          {
+            script.warnings.push_back(
+              "Unsupported @resource entry: " + std::string(value)
+            );
+          }
+        } else {
+          const auto resource_name = trim_view(value.substr(0, split));
+          const auto resource_url = trim_view(value.substr(split));
+
+          if (resource_name.empty() || !has_http_scheme(resource_url))
+          {
+            script.warnings.push_back(
+              "Unsupported @resource entry: " + std::string(value)
+            );
+          } else {
+            script.resources.push_back(Resource{
+              std::string(resource_name),
+              std::string(resource_url),
+            });
+          }
+        }
+      }
+      else if (key == "connect")
+      {
+        if (!value.empty())
+        {
+          script.connect.emplace_back(value);
+        }
+      }
       else if (key == "match")
       {
         if (auto converted = convert_match_pattern(value))
@@ -305,12 +597,13 @@ namespace selain::userscript
         {
           script.run_at = RunAt::DocumentStart;
         }
-        else if (
-          equals_ignore_case(value, "document-end") ||
-          equals_ignore_case(value, "document-idle")
-        )
+        else if (equals_ignore_case(value, "document-end"))
         {
           script.run_at = RunAt::DocumentEnd;
+        }
+        else if (equals_ignore_case(value, "document-idle"))
+        {
+          script.run_at = RunAt::DocumentIdle;
         } else if (!value.empty()) {
           script.warnings.push_back(
             "Unsupported @run-at value: " + std::string(value)
@@ -327,6 +620,9 @@ namespace selain::userscript
     {
       script.name = "unnamed";
     }
+
+    resolve_grants(script);
+
     if (script.allow_list.empty())
     {
       script.warnings.push_back(

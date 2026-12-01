@@ -59,6 +59,7 @@ static void finish(
   const selain::command::result_callback_type& callback,
   const std::optional<Glib::ustring>& error = std::nullopt
 );
+static bool tab_still_open(selain::ui::Window& window, selain::ui::Tab* tab);
 static selain::command::callback_type switch_mode(selain::Mode);
 static selain::command::callback_type require_tab(const tab_callback_type&);
 static selain::command::callback_type tab_method(const tab_method_type&);
@@ -149,6 +150,21 @@ static void cmd_tab(
   selain::command::result_callback_type
 );
 static void cmd_unbind(
+  selain::ui::Window&,
+  Glib::ustring,
+  selain::command::result_callback_type
+);
+static void cmd_userscript_menu(
+  selain::ui::Window&,
+  Glib::ustring,
+  selain::command::result_callback_type
+);
+static void cmd_userscripts(
+  selain::ui::Window&,
+  Glib::ustring,
+  selain::command::result_callback_type
+);
+static void cmd_userscripts_clear_data(
   selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
@@ -444,6 +460,21 @@ static const std::vector<selain::command::Info> list =
     "unbind", {},
     "Remove keyboard binding.",
     cmd_unbind
+  },
+  {
+    "userscript-menu", { "usm" },
+    "Runs a userscript menu command.",
+    cmd_userscript_menu
+  },
+  {
+    "userscripts", { "us" },
+    "Lists installed userscripts.",
+    cmd_userscripts
+  },
+  {
+    "userscripts-clear-data", { "uscd" },
+    "Deletes stored userscript values.",
+    cmd_userscripts_clear_data
   },
   {
     "userscripts-reload", { "usr" },
@@ -1250,6 +1281,193 @@ cmd_unbind(
 }
 
 static void
+cmd_userscript_menu(
+  selain::ui::Window& window,
+  Glib::ustring args,
+  selain::command::result_callback_type callback
+)
+{
+  if (!selain::utils::string::trim(args).empty())
+  {
+    finish(callback, "Usage: :userscript-menu");
+    return;
+  }
+
+  const auto items = window.get_application()
+    .get_web_context()
+    ->userscript_menu();
+
+  if (items.empty())
+  {
+    finish(callback, "No userscript menu commands.");
+    return;
+  }
+
+  std::vector<selain::ui::ListDialogEntry> dialog_entries;
+  auto* tab = window.get_current_tab();
+
+  dialog_entries.reserve(items.size());
+  for (const auto& item : items)
+  {
+    selain::ui::ListDialogEntry entry;
+
+    entry.title = item.name;
+    entry.secondary = item.script_name;
+    if (!item.access_key.empty())
+    {
+      entry.secondary += " [" + item.access_key + "]";
+    }
+    entry.filter_text = item.name + " " + item.script_name;
+    entry.icon_name = "application-x-executable";
+    dialog_entries.push_back(std::move(entry));
+  }
+  selain::ui::ListDialog::show(
+    window,
+    "Userscript menu",
+    "Filter commands…",
+    std::move(dialog_entries),
+    [&window, tab, items](std::size_t index)
+    {
+      if (index >= items.size())
+      {
+        return;
+      }
+      if (!tab_still_open(window, tab) || !tab->get_active_view())
+      {
+        window.show_error("No active view.");
+        return;
+      }
+      tab->get_active_view()->execute_script(
+        items[index].invoke_script,
+        nullptr,
+        nullptr,
+        items[index].world_name.c_str()
+      );
+    }
+  );
+  finish(callback);
+}
+
+static void
+cmd_userscripts(
+  selain::ui::Window& window,
+  Glib::ustring args,
+  selain::command::result_callback_type callback
+)
+{
+  if (!selain::utils::string::trim(args).empty())
+  {
+    finish(callback, "Usage: :userscripts");
+    return;
+  }
+
+  const auto scripts = window.get_application()
+    .get_web_context()
+    ->userscripts();
+
+  if (scripts.empty())
+  {
+    finish(callback, "No userscripts installed.");
+    return;
+  }
+
+  std::vector<selain::ui::ListDialogEntry> dialog_entries;
+
+  dialog_entries.reserve(scripts.size());
+  for (const auto& script : scripts)
+  {
+    selain::ui::ListDialogEntry entry;
+    Glib::ustring grants;
+
+    for (const auto& grant : script.grants)
+    {
+      if (!grants.empty())
+      {
+        grants += " ";
+      }
+      grants += grant;
+    }
+    entry.title = script.name;
+    if (script.sandboxed)
+    {
+      entry.secondary = grants.empty() ? "sandboxed" : grants;
+    } else {
+      entry.secondary = "page";
+    }
+    if (!script.warnings.empty())
+    {
+      entry.secondary += std::format(" · {} warnings", script.warnings.size());
+    }
+    entry.filter_text = script.name + " " + script.script_id + " " + script.path;
+    entry.icon_name = "text-x-script";
+    dialog_entries.push_back(std::move(entry));
+  }
+  selain::ui::ListDialog::show(
+    window,
+    "Userscripts",
+    "Filter scripts…",
+    std::move(dialog_entries),
+    [&window, scripts](std::size_t index)
+    {
+      if (index >= scripts.size())
+      {
+        return;
+      }
+
+      const auto& script = scripts[index];
+      auto detail = script.sandboxed
+        ? std::format("{} {}", script.name, script.script_id)
+        : std::format("{} page", script.name);
+
+      if (!script.warnings.empty())
+      {
+        detail += ": " + script.warnings.front();
+      }
+      window.show_info(detail);
+    }
+  );
+  finish(callback);
+}
+
+static void
+cmd_userscripts_clear_data(
+  selain::ui::Window& window,
+  Glib::ustring args,
+  selain::command::result_callback_type callback
+)
+{
+  const auto selector = selain::utils::string::trim(args);
+
+  if (selector.empty())
+  {
+    finish(callback, "Usage: :userscripts-clear-data * | <name-or-id>");
+    return;
+  }
+
+  const auto result = window.get_application()
+    .get_web_context()
+    ->clear_userscript_data(selector.c_str());
+
+  switch (result)
+  {
+    case selain::userscript::UserscriptDataClear::Cleared:
+      window.show_info(
+        selector == "*"
+          ? "Userscript data cleared."
+          : std::format("Userscript data cleared for {}.", selector.raw())
+      );
+      finish(callback);
+      break;
+    case selain::userscript::UserscriptDataClear::Ambiguous:
+      finish(callback, "Userscript name is ambiguous.");
+      break;
+    case selain::userscript::UserscriptDataClear::NotFound:
+      finish(callback, "No matching userscript data.");
+      break;
+  }
+}
+
+static void
 cmd_userscripts_reload(
   selain::ui::Window& window,
   Glib::ustring args,
@@ -1262,8 +1480,27 @@ cmd_userscripts_reload(
     return;
   }
 
-  window.get_application().get_web_context()->reload_userscripts();
-  window.show_info("Userscripts reloaded.");
+  auto context = window.get_application().get_web_context();
+
+  context->reload_userscripts();
+
+  const auto scripts = context->userscripts();
+  std::size_t warnings = 0;
+
+  for (const auto& script : scripts)
+  {
+    warnings += script.warnings.size();
+  }
+  if (warnings == 0)
+  {
+    window.show_info(std::format("Userscripts reloaded ({}).", scripts.size()));
+  } else {
+    window.show_info(std::format(
+      "Userscripts reloaded ({} scripts, {} warnings).",
+      scripts.size(),
+      warnings
+    ));
+  }
   finish(callback);
 }
 

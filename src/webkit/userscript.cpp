@@ -23,11 +23,14 @@
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
+#include <utility>
+
 #include <glibmm.h>
 
 #include <selain/userscript/metadata.hpp>
 #include <selain/utils/fs.hpp>
 #include <selain/webkit/context.hpp>
+#include <selain/webkit/gm-bridge.hpp>
 
 namespace selain::webkit
 {
@@ -73,6 +76,7 @@ namespace selain::webkit
 
   static void
   install_script(
+    GmBridge& bridge,
     const selain::userscript::ParsedScript& parsed,
     const std::filesystem::path& path,
     WebKitUserContentManager* user_content_manager,
@@ -90,6 +94,13 @@ namespace selain::webkit
       return;
     }
 
+    const auto injection = bridge.prepare(parsed, path);
+
+    for (const auto& warning : injection.warnings)
+    {
+      g_warning("Selain: userscript %s: %s", path.c_str(), warning.c_str());
+    }
+
     const auto allow = to_c_string_list(parsed.allow_list);
     const auto block = to_c_string_list(parsed.block_list);
     const auto frames = parsed.noframes
@@ -98,13 +109,27 @@ namespace selain::webkit
     const auto time = parsed.run_at == selain::userscript::RunAt::DocumentStart
       ? WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START
       : WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_END;
-    auto* script = ::webkit_user_script_new(
-      parsed.source.c_str(),
-      frames,
-      time,
-      allow.data(),
-      parsed.block_list.empty() ? nullptr : block.data()
-    );
+    WebKitUserScript* script = nullptr;
+
+    if (injection.sandboxed)
+    {
+      script = ::webkit_user_script_new_for_world(
+        injection.source.c_str(),
+        frames,
+        time,
+        injection.world_name.c_str(),
+        allow.data(),
+        parsed.block_list.empty() ? nullptr : block.data()
+      );
+    } else {
+      script = ::webkit_user_script_new(
+        injection.source.c_str(),
+        frames,
+        time,
+        allow.data(),
+        parsed.block_list.empty() ? nullptr : block.data()
+      );
+    }
 
     if (!script)
     {
@@ -121,6 +146,49 @@ namespace selain::webkit
         script
       );
     }
+    bridge.register_script(user_content_manager, parsed, path, injection);
+  }
+
+  void
+  Context::set_gm_ui_hooks(userscript::GmUiHooks hooks)
+  {
+    if (m_gm_bridge)
+    {
+      m_gm_bridge->set_ui_hooks(std::move(hooks));
+    }
+  }
+
+  std::vector<userscript::UserscriptStatus>
+  Context::userscripts() const
+  {
+    if (!m_gm_bridge)
+    {
+      return {};
+    }
+
+    return m_gm_bridge->status();
+  }
+
+  std::vector<userscript::UserscriptMenuItem>
+  Context::userscript_menu() const
+  {
+    if (!m_gm_bridge)
+    {
+      return {};
+    }
+
+    return m_gm_bridge->menu();
+  }
+
+  userscript::UserscriptDataClear
+  Context::clear_userscript_data(std::string_view selector)
+  {
+    if (!m_gm_bridge)
+    {
+      return userscript::UserscriptDataClear::NotFound;
+    }
+
+    return m_gm_bridge->clear_data(selector);
   }
 
   void
@@ -229,6 +297,7 @@ namespace selain::webkit
       }
 
       install_script(
+        *m_gm_bridge,
         *parsed,
         path,
         m_user_content_manager,
@@ -241,6 +310,10 @@ namespace selain::webkit
   void
   Context::clear_userscripts()
   {
+    if (m_gm_bridge)
+    {
+      m_gm_bridge->reset(m_user_content_manager);
+    }
     if (m_user_content_manager)
     {
       for (auto* script : m_userscripts)

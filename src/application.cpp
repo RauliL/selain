@@ -26,6 +26,7 @@
 #include <cstdlib>
 #include <format>
 #include <iostream>
+#include <utility>
 
 #include <selain/config.hpp>
 #include <selain/core/session.hpp>
@@ -38,6 +39,7 @@
 # include <selain/integration/pass.hpp>
 #endif
 #include <selain/ui/window.hpp>
+#include <selain/userscript/runtime.hpp>
 #include <selain/utils/url.hpp>
 
 namespace selain
@@ -47,6 +49,28 @@ namespace selain
     const Glib::ustring&,
     const Glib::ustring&
   );
+
+  static ui::Window*
+  active_browser_window(Application& application)
+  {
+    ui::Window* fallback = nullptr;
+
+    for (auto* gtk_window : application.get_windows())
+    {
+      auto* window = static_cast<ui::Window*>(gtk_window);
+
+      if (!fallback)
+      {
+        fallback = window;
+      }
+      if (window->is_active())
+      {
+        return window;
+      }
+    }
+
+    return fallback;
+  }
 
   Application::Application()
     : Gtk::Application(
@@ -73,6 +97,56 @@ namespace selain
       Gio::Application::OptionType::STRING_VECTOR,
       G_OPTION_REMAINING
     );
+
+    userscript::GmUiHooks hooks;
+
+    hooks.open_tab = [this](const std::string& url, bool focus)
+    {
+      auto* window = active_browser_window(*this);
+
+      if (!window)
+      {
+        return false;
+      }
+      window->open_tab(Glib::ustring(url), focus);
+
+      return true;
+    };
+    hooks.set_clipboard = [this](const std::string& text)
+    {
+      auto* window = active_browser_window(*this);
+
+      if (!window)
+      {
+        return false;
+      }
+      window->get_clipboard()->set_text(text);
+
+      return true;
+    };
+    hooks.notify = [this](const std::string& title, const std::string& text)
+    {
+      auto* window = active_browser_window(*this);
+
+      if (!window)
+      {
+        return false;
+      }
+
+      if (title.empty())
+      {
+        window->show_info(text);
+      }
+      else if (text.empty())
+      {
+        window->show_info(title);
+      } else {
+        window->show_info(Glib::ustring(title) + ": " + text);
+      }
+
+      return true;
+    };
+    m_web_context->set_gm_ui_hooks(std::move(hooks));
   }
 
   ui::Window*

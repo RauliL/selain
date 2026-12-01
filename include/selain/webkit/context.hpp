@@ -28,8 +28,12 @@
 #include <glibmm.h>
 #include <webkit/webkit.h>
 
+#include <selain/userscript/runtime.hpp>
+
 namespace selain::webkit
 {
+  class GmBridge;
+
   /**
    * Owns the shared `WebKitWebContext` and `WebKitNetworkSession` used by views.
    */
@@ -70,6 +74,28 @@ namespace selain::webkit
     void reload_userscripts();
 
     /**
+     * UI hooks used by sandboxed userscripts (open tab, clipboard, notify).
+     */
+    void set_gm_ui_hooks(userscript::GmUiHooks hooks);
+
+    /**
+     * Scripts installed by the latest reload.
+     */
+    std::vector<userscript::UserscriptStatus> userscripts() const;
+
+    /**
+     * Menu commands registered by userscripts in loaded pages.
+     */
+    std::vector<userscript::UserscriptMenuItem> userscript_menu() const;
+
+    /**
+     * Deletes stored GM values. @p selector is `*`, a script name, or an id.
+     */
+    userscript::UserscriptDataClear clear_userscript_data(
+      std::string_view selector
+    );
+
+    /**
      * Returns `true` if content filters are currently applied in this context.
      */
     inline bool get_adblock_enabled() const
@@ -108,6 +134,7 @@ namespace selain::webkit
     WebKitWebContext* m_context;
     WebKitNetworkSession* m_session;
     WebKitUserContentManager* m_user_content_manager;
+    std::unique_ptr<GmBridge> m_gm_bridge;
     std::vector<WebKitUserScript*> m_userscripts;
     bool m_userscripts_enabled{true};
     WebKitUserContentFilterStore* m_adblock_store{nullptr};

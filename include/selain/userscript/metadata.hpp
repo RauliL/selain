@@ -36,6 +36,33 @@ namespace selain::userscript
   {
     DocumentStart,
     DocumentEnd,
+    DocumentIdle,
+  };
+
+  /**
+   * Privileged API named by @grant. Info and UnsafeWindow only select the
+   * sandbox; they do not add a bridge method.
+   */
+  enum class Grant
+  {
+    GetValue,
+    SetValue,
+    DeleteValue,
+    ListValues,
+    XmlHttpRequest,
+    GetResourceUrl,
+    Notification,
+    OpenInTab,
+    RegisterMenuCommand,
+    SetClipboard,
+    Info,
+    UnsafeWindow,
+  };
+
+  struct Resource
+  {
+    std::string name;
+    std::string url;
   };
 
   /**
@@ -45,8 +72,29 @@ namespace selain::userscript
   struct ParsedScript
   {
     std::string name;
+    std::string script_namespace;
+    std::string description;
+    std::string version;
+    std::string author;
+    std::string homepage;
+    std::string support_url;
     std::vector<std::string> allow_list;
     std::vector<std::string> block_list;
+    /** @grant values as written, before none-wins resolution. */
+    std::vector<std::string> grants_raw;
+    std::vector<Grant> grants;
+    /**
+     * Names exposed in GM.info.script.grants. Canonical GM.* names, plus
+     * any unrecognized grant strings. `none` when @grant none wins.
+     */
+    std::vector<std::string> grant_names;
+    /** True when the script stays in the page world with no GM bridge. */
+    bool grant_none = true;
+    std::vector<std::string> require_urls;
+    std::vector<Resource> resources;
+    std::vector<std::string> connect;
+    /** Metadata block including the ==UserScript== markers. */
+    std::string script_meta_str;
     RunAt run_at = RunAt::DocumentEnd;
     bool noframes = false;
     /** Script source with the ==UserScript== block removed. */
@@ -60,7 +108,35 @@ namespace selain::userscript
     {
       return !allow_list.empty();
     }
+
+    /**
+     * True when the script runs in an isolated world with GM.info.
+     */
+    bool is_sandboxed() const
+    {
+      return !grant_none;
+    }
+
+    bool has_grant(Grant grant) const;
   };
+
+  std::string_view grant_name(Grant grant);
+
+  /**
+   * Maps a GM.* or legacy GM_* grant token to its canonical grant.
+   * Returns nullopt for `none` and for unknown names.
+   */
+  std::optional<Grant> parse_grant(std::string_view name);
+
+  /**
+   * Stable id for storage and the script world. SHA-256 of
+   * path, namespace, and name, joined by newlines.
+   */
+  std::string make_script_id(
+    std::string_view path,
+    std::string_view script_namespace,
+    std::string_view name
+  );
 
   /**
    * Converts a GreaseMonkey @match pattern to a WebKit allow/block pattern.

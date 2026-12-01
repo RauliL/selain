@@ -139,12 +139,7 @@ namespace selain
     activate();
     window = get_or_create_window();
 
-    if (!m_command_initialized)
-    {
-      selain::command::initialize();
-      m_command_initialized = true;
-    }
-
+    init_builtin_commands();
     init_keyboard_bindings();
     selain::theme::initialize();
     run_init(*window);

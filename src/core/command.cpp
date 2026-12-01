@@ -23,7 +23,6 @@
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
-#include "selain/core/bookmark-manager.hpp"
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -36,8 +35,7 @@
 
 #include <selain/config.hpp>
 
-#include <selain/core/command.hpp>
-#include <selain/core/keyboard.hpp>
+#include <selain/application.hpp>
 #include <selain/core/setting.hpp>
 #include <selain/ui/list-dialog.hpp>
 #include <selain/ui/main-window.hpp>
@@ -235,262 +233,260 @@ static void cmd_zoom(
   selain::command::result_callback_type
 );
 
-namespace selain::command
+static const std::vector<selain::command::Info> list =
 {
-  static const std::vector<Info> list =
   {
-    {
-      "back", { "b" },
-      "Goes back in browsing history.",
-      tab_method(&ui::Tab::go_back)
-    },
-    {
-      "bind", {},
-      "Add keyboard binding.",
-      cmd_bind
-    },
-    {
-      "bookmark", { "bm" },
-      "Opens or adds bookmarks via bookmark manager.",
-      require_tab(cmd_bookmark)
-    },
-    {
-      "command", { "c" },
-      "Switches to command mode.",
-      cmd_command
-    },
-    {
-      "echo", { "ec" },
-      "Displays given arguments as a notification.",
-      cmd_echo
-    },
-    {
-      "execute", { "ex" },
-      "Evaluates a JavaScript expression and runs the result as a command.",
-      require_tab(cmd_execute)
-    },
-    {
-      "forward", { "f" },
-      "Goes forward in browsing history.",
-      tab_method(&ui::Tab::go_forward)
-    },
-    {
-      "go-root", { "gr" },
-      "Goes up to the root of the URL hierarchy.",
-      require_tab(cmd_go_root)
-    },
-    {
-      "go-up", { "gu" },
-      "Goes up one level in the URL hierarchy.",
-      require_tab(cmd_go_up)
-    },
-    {
-      "hint", { "h" },
-      "Switches to hint mode.",
-      switch_mode(selain::Mode::HINT)
-    },
-    {
-      "hint-tab", { "ht" },
-      "Switches to open new tab hint mode.",
-      switch_mode(selain::Mode::HINT_NEW_TAB)
-    },
-    {
-      "history", { "hist" },
-      "Opens searchable visit history.",
-      cmd_history
-    },
-    {
-      "history-clear", { "histc" },
-      "Clears persistent visit history.",
-      cmd_history_clear
-    },
-    {
-      "insert", { "i" },
-      "Switches to insert mode.",
-      switch_mode(selain::Mode::INSERT)
-    },
-    {
-      "insert-input", { "ii" },
-      "Focuses the first input or textarea and enters insert mode.",
-      focus_command("input")
-    },
-    {
-      "insert-search", { "is" },
-      "Focuses the first search input and enters insert mode.",
-      focus_command("search")
-    },
-    {
-      "inspector", { "insp" },
-      "Toggles developer tools.",
-      // TODO: Add support for argument such as on/off.
-      tab_method(&ui::Tab::toggle_inspector)
-    },
-    {
-      "js", { "j" },
-      "Runs JavaScript in the current tab.",
-      require_tab(cmd_js)
-    },
-    {
-      "login", { "l" },
-      "Fills login form with password manager.",
-      require_tab(cmd_login)
-    },
-    {
-      "only", { "on" },
-      "Closes all splits except the current.",
-      tab_method(&ui::Tab::close_other_views)
-    },
-    {
-      "open", { "o" },
-      "Opens URI given as argument.",
-      cmd_open
-    },
-    {
-      "open-tab", { "ot" },
-      "Opens URI given as argument in new tab.",
-      cmd_open_tab
-    },
-    {
-      "open-closed-tab", { "oct" },
-      "Reopens the last closed tab layout.",
-      cmd_open_closed_tab
-    },
-    {
-      "paste", { "p" },
-      "Opens URI from clipboard.",
-      require_tab(cmd_paste)
-    },
-    {
-      "paste-tab", { "pt" },
-      "Opens URI from cliboard in new tab.",
-      cmd_paste_tab
-    },
-    {
-      "qall", { "qa" },
-      "Closes all tabs.",
-      window_method(&ui::MainWindow::schedule_close)
-    },
-    {
-      "quit", { "q" },
-      "Closes current split, or tab if alone.",
-      cmd_quit
-    },
-    {
-      "reload", { "r" },
-      "Reloads page.",
-      tab_reload(false)
-    },
-    {
-      "reload!", { "r!" },
-      "Reloads page bypassing the cache.",
-      tab_reload(true)
-    },
-    {
-      "scroll", { "sc" },
-      "Scrolls the current tab.",
-      require_tab(cmd_scroll)
-    },
-    {
-      "search-next", { "sen" },
-      "Goes to next search result.",
-      tab_method(&ui::Tab::search_next)
-    },
-    {
-      "search-prev", { "sep" },
-      "Goes to previous search result.",
-      tab_method(&ui::Tab::search_prev)
-    },
-    {
-      "session-clear", { "sessc" },
-      "Deletes the saved session file.",
-      cmd_session_clear
-    },
-    {
-      "session-restore", { "sessr" },
-      "Replaces open tabs with the session saved on disk.",
-      cmd_session_restore
-    },
-    {
-      "session-save", { "sess" },
-      "Writes the current session to disk now.",
-      cmd_session_save
-    },
-    {
-      "set", { "se" },
-      "Views/changes an setting.",
-      cmd_set
-    },
-    {
-      "source", { "so" },
-      "Execute script.",
-      cmd_source
-    },
-    {
-      "split", { "sp" },
-      "Splits the current view horizontally.",
-      tab_split(Gtk::Orientation::HORIZONTAL)
-    },
-    {
-      "split-focus", { "spf" },
-      "Changes focus of splitted view.",
-      require_tab(cmd_split_focus)
-    },
-    {
-      "stop", { "s" },
-      "Stops page from loading content.",
-      tab_method(&ui::Tab::stop_loading)
-    },
-    {
-      "tab", { "t" },
-      "Switches to tab given as 1-based index.",
-      cmd_tab
-    },
-    {
-      "unbind", {},
-      "Remove keyboard binding.",
-      cmd_unbind
-    },
-    {
-      "userscripts-reload", { "usr" },
-      "Reloads GreaseMonkey-style userscripts from disk.",
-      cmd_userscripts_reload
-    },
-    {
-      "version", { "ve" },
-      "Displays version number of the browser.",
-      cmd_version
-    },
-    {
-      "view-list", { "vl" },
-      "Opens a searchable list of all open views.",
-      window_method(&ui::MainWindow::show_view_list_dialog)
-    },
-    {
-      "vsplit", { "vs", "vsp" },
-      "Splits the current view vertically.",
-      tab_split(Gtk::Orientation::VERTICAL)
-    },
-    {
-      "yank", { "y" },
-      "Copies current URI to clipboard.",
-      require_tab(cmd_yank)
-    },
-    {
-      "zoom", { "z" },
-      "Changes zoom level of the current view.",
-      require_tab(cmd_zoom)
-    },
-  };
+    "back", { "b" },
+    "Goes back in browsing history.",
+    tab_method(&selain::ui::Tab::go_back)
+  },
+  {
+    "bind", {},
+    "Add keyboard binding.",
+    cmd_bind
+  },
+  {
+    "bookmark", { "bm" },
+    "Opens or adds bookmarks via bookmark manager.",
+    require_tab(cmd_bookmark)
+  },
+  {
+    "command", { "c" },
+    "Switches to command mode.",
+    cmd_command
+  },
+  {
+    "echo", { "ec" },
+    "Displays given arguments as a notification.",
+    cmd_echo
+  },
+  {
+    "execute", { "ex" },
+    "Evaluates a JavaScript expression and runs the result as a command.",
+    require_tab(cmd_execute)
+  },
+  {
+    "forward", { "f" },
+    "Goes forward in browsing history.",
+    tab_method(&selain::ui::Tab::go_forward)
+  },
+  {
+    "go-root", { "gr" },
+    "Goes up to the root of the URL hierarchy.",
+    require_tab(cmd_go_root)
+  },
+  {
+    "go-up", { "gu" },
+    "Goes up one level in the URL hierarchy.",
+    require_tab(cmd_go_up)
+  },
+  {
+    "hint", { "h" },
+    "Switches to hint mode.",
+    switch_mode(selain::Mode::HINT)
+  },
+  {
+    "hint-tab", { "ht" },
+    "Switches to open new tab hint mode.",
+    switch_mode(selain::Mode::HINT_NEW_TAB)
+  },
+  {
+    "history", { "hist" },
+    "Opens searchable visit history.",
+    cmd_history
+  },
+  {
+    "history-clear", { "histc" },
+    "Clears persistent visit history.",
+    cmd_history_clear
+  },
+  {
+    "insert", { "i" },
+    "Switches to insert mode.",
+    switch_mode(selain::Mode::INSERT)
+  },
+  {
+    "insert-input", { "ii" },
+    "Focuses the first input or textarea and enters insert mode.",
+    focus_command("input")
+  },
+  {
+    "insert-search", { "is" },
+    "Focuses the first search input and enters insert mode.",
+    focus_command("search")
+  },
+  {
+    "inspector", { "insp" },
+    "Toggles developer tools.",
+    // TODO: Add support for argument such as on/off.
+    tab_method(&selain::ui::Tab::toggle_inspector)
+  },
+  {
+    "js", { "j" },
+    "Runs JavaScript in the current tab.",
+    require_tab(cmd_js)
+  },
+  {
+    "login", { "l" },
+    "Fills login form with password manager.",
+    require_tab(cmd_login)
+  },
+  {
+    "only", { "on" },
+    "Closes all splits except the current.",
+    tab_method(&selain::ui::Tab::close_other_views)
+  },
+  {
+    "open", { "o" },
+    "Opens URI given as argument.",
+    cmd_open
+  },
+  {
+    "open-tab", { "ot" },
+    "Opens URI given as argument in new tab.",
+    cmd_open_tab
+  },
+  {
+    "open-closed-tab", { "oct" },
+    "Reopens the last closed tab layout.",
+    cmd_open_closed_tab
+  },
+  {
+    "paste", { "p" },
+    "Opens URI from clipboard.",
+    require_tab(cmd_paste)
+  },
+  {
+    "paste-tab", { "pt" },
+    "Opens URI from cliboard in new tab.",
+    cmd_paste_tab
+  },
+  {
+    "qall", { "qa" },
+    "Closes all tabs.",
+    window_method(&selain::ui::MainWindow::schedule_close)
+  },
+  {
+    "quit", { "q" },
+    "Closes current split, or tab if alone.",
+    cmd_quit
+  },
+  {
+    "reload", { "r" },
+    "Reloads page.",
+    tab_reload(false)
+  },
+  {
+    "reload!", { "r!" },
+    "Reloads page bypassing the cache.",
+    tab_reload(true)
+  },
+  {
+    "scroll", { "sc" },
+    "Scrolls the current tab.",
+    require_tab(cmd_scroll)
+  },
+  {
+    "search-next", { "sen" },
+    "Goes to next search result.",
+    tab_method(&selain::ui::Tab::search_next)
+  },
+  {
+    "search-prev", { "sep" },
+    "Goes to previous search result.",
+    tab_method(&selain::ui::Tab::search_prev)
+  },
+  {
+    "session-clear", { "sessc" },
+    "Deletes the saved session file.",
+    cmd_session_clear
+  },
+  {
+    "session-restore", { "sessr" },
+    "Replaces open tabs with the session saved on disk.",
+    cmd_session_restore
+  },
+  {
+    "session-save", { "sess" },
+    "Writes the current session to disk now.",
+    cmd_session_save
+  },
+  {
+    "set", { "se" },
+    "Views/changes an setting.",
+    cmd_set
+  },
+  {
+    "source", { "so" },
+    "Execute script.",
+    cmd_source
+  },
+  {
+    "split", { "sp" },
+    "Splits the current view horizontally.",
+    tab_split(Gtk::Orientation::HORIZONTAL)
+  },
+  {
+    "split-focus", { "spf" },
+    "Changes focus of splitted view.",
+    require_tab(cmd_split_focus)
+  },
+  {
+    "stop", { "s" },
+    "Stops page from loading content.",
+    tab_method(&selain::ui::Tab::stop_loading)
+  },
+  {
+    "tab", { "t" },
+    "Switches to tab given as 1-based index.",
+    cmd_tab
+  },
+  {
+    "unbind", {},
+    "Remove keyboard binding.",
+    cmd_unbind
+  },
+  {
+    "userscripts-reload", { "usr" },
+    "Reloads GreaseMonkey-style userscripts from disk.",
+    cmd_userscripts_reload
+  },
+  {
+    "version", { "ve" },
+    "Displays version number of the browser.",
+    cmd_version
+  },
+  {
+    "view-list", { "vl" },
+    "Opens a searchable list of all open views.",
+    window_method(&selain::ui::MainWindow::show_view_list_dialog)
+  },
+  {
+    "vsplit", { "vs", "vsp" },
+    "Splits the current view vertically.",
+    tab_split(Gtk::Orientation::VERTICAL)
+  },
+  {
+    "yank", { "y" },
+    "Copies current URI to clipboard.",
+    require_tab(cmd_yank)
+  },
+  {
+    "zoom", { "z" },
+    "Changes zoom level of the current view.",
+    require_tab(cmd_zoom)
+  },
+};
 
-  static std::unordered_map<Glib::ustring, callback_type> mapping;
-
+namespace selain
+{
   std::vector<Glib::ustring>
-  names()
+  Application::get_command_names() const
   {
     std::vector<Glib::ustring> result;
 
-    result.reserve(mapping.size());
-    for (const auto& entry : mapping)
+    result.reserve(m_command_mapping.size());
+    for (const auto& entry : m_command_mapping)
     {
       result.push_back(entry.first);
     }
@@ -500,14 +496,21 @@ namespace selain::command
   }
 
   void
-  initialize()
+  Application::init_builtin_commands()
   {
+    if (m_commands_initialized)
+    {
+      return;
+    }
+
+    m_commands_initialized = true;
+
     for (const auto& info : list)
     {
-      mapping[info.name] = info.callback;
+      m_command_mapping[info.name] = info.callback;
       for (const auto& alias : info.aliases)
       {
-        mapping[alias] = info.callback;
+        m_command_mapping[alias] = info.callback;
       }
     }
   }
@@ -596,9 +599,10 @@ namespace selain::ui
       return;
     }
 
-    const auto entry = command::mapping.find(name);
+    const auto& mapping = m_application->get_command_mapping();
+    const auto entry = mapping.find(name);
 
-    if (entry == std::end(command::mapping))
+    if (entry == std::end(mapping))
     {
       finish(callback, std::format("Unknown command: {}", command.raw()));
       return;

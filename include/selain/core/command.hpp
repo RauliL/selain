@@ -59,15 +59,4 @@ namespace selain::command
     Glib::ustring description;
     callback_type callback;
   };
-
-  /**
-   * Returns names of all commands, alphabetically sorted.
-   */
-  std::vector<Glib::ustring> names();
-
-  /**
-   * Initializes the builtin command mapping. This must be called during
-   * program startup.
-   */
-  void initialize();
 }

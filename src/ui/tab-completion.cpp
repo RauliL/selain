@@ -196,7 +196,7 @@ namespace selain::ui
       // Complete command name: ":op" → ":open"
       line_prefix = ":";
       token = body;
-      candidates = command::names();
+      candidates = window.get_application().get_command_names();
     } else {
       const auto command_name = utils::string::trim(body.substr(0, space));
       const auto args = body.substr(space + 1);

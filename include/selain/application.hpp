@@ -25,9 +25,11 @@
  */
 #pragma once
 
+#include <glibmm/ustring_hash.h>
 #include <gtkmm.h>
 
 #include <selain/core/bookmark-manager.hpp>
+#include <selain/core/command.hpp>
 #include <selain/core/history-manager.hpp>
 #include <selain/core/keyboard.hpp>
 #include <selain/core/password-manager.hpp>
@@ -44,6 +46,11 @@ namespace selain
   class Application : public Gtk::Application
   {
   public:
+    using command_mapping_type = std::unordered_map<
+      Glib::ustring,
+      command::callback_type
+    >;
+
     static inline Glib::RefPtr<Application> create()
     {
       return Glib::RefPtr<Application>(new Application());
@@ -135,6 +142,27 @@ namespace selain
     }
 
     /**
+     * Returns mapping used for builtin commands.
+     */
+    inline command_mapping_type& get_command_mapping()
+    {
+      return m_command_mapping;
+    }
+
+    /**
+     * Returns mapping used for builtin commands.
+     */
+    inline const command_mapping_type& get_command_mapping() const
+    {
+      return m_command_mapping;
+    }
+
+    /**
+     * Returns names of all recognized commands in alphabetically sorted list.
+     */
+    std::vector<Glib::ustring> get_command_names() const;
+
+    /**
      * Inserts new keyboard binding sequence.
      *
      * @param sequence Sequence of keys that makes up the binding.
@@ -176,6 +204,12 @@ namespace selain
     ui::MainWindow* get_or_create_window();
 
     /**
+     * Initializes all builtin commands. Must be called during the application
+     * startup before the UI is being shown.
+     */
+    void init_builtin_commands();
+
+    /**
      * Initializes all builtin keyboard bindings. Must be called during the
      * application startup before the UI is being shown.
      */
@@ -191,13 +225,16 @@ namespace selain
     Application();
 
   private:
-    bool m_command_initialized = false;
     bool m_init_run = false;
     Glib::RefPtr<BookmarkManager> m_bookmark_manager;
     Glib::RefPtr<PasswordManager> m_password_manager;
     Glib::RefPtr<HistoryManager> m_history_manager;
     Glib::RefPtr<webkit::Context> m_web_context;
     Glib::RefPtr<webkit::Settings> m_web_settings;
+    /** Whether builtin commands have been initialized or not. */
+    bool m_commands_initialized = false;
+    /** Mapping for builtin commands. */
+    command_mapping_type m_command_mapping;
     /** Top keyboard mapping used by the application. */
     std::shared_ptr<keyboard::Mapping> m_keyboard_mapping;
     /** Whether keyboard bindings have been initialized or not. */

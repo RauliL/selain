@@ -41,7 +41,7 @@ namespace selain
 {
   namespace ui
   {
-    class MainWindow;
+    class Window;
   }
 
   class Application : public Gtk::Application
@@ -263,7 +263,7 @@ namespace selain
     }
 
   protected:
-    ui::MainWindow* get_or_create_window();
+    ui::Window* get_or_create_window();
 
     /**
      * Initializes all builtin commands. Must be called during the application
@@ -287,7 +287,7 @@ namespace selain
       const Glib::RefPtr<Gio::ApplicationCommandLine>& command_line
     ) override;
 
-    void run_init(ui::MainWindow& window);
+    void run_init(ui::Window& window);
 
   private:
     explicit Application();

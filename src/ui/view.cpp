@@ -28,10 +28,9 @@
 
 #include <selain/config.hpp>
 
-#include <selain/core/setting.hpp>
 #include <selain/core/theme.hpp>
-#include <selain/ui/main-window.hpp>
 #include <selain/ui/tab.hpp>
+#include <selain/ui/window.hpp>
 #include <selain/utils/string.hpp>
 #include <selain/utils/url.hpp>
 
@@ -311,7 +310,7 @@ namespace selain::ui
     return nullptr;
   }
 
-  MainWindow*
+  Window*
   View::get_main_window()
   {
     if (const auto tab = get_tab())
@@ -322,7 +321,7 @@ namespace selain::ui
     return nullptr;
   }
 
-  const MainWindow*
+  const Window*
   View::get_main_window() const
   {
     if (const auto tab = get_tab())
@@ -887,7 +886,7 @@ namespace selain::ui
 
   static gboolean
   open_uri_from_action(
-    MainWindow* window,
+    Window* window,
     WebKitPolicyDecision* decision,
     WebKitNavigationAction* action
   )

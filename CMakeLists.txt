@@ -147,13 +147,13 @@ SET(
   src/ui/command-entry.cpp
   src/ui/context-menu.cpp
   src/ui/list-dialog.cpp
-  src/ui/main-window.cpp
   src/ui/status-bar.cpp
   src/ui/tab-completion.cpp
   src/ui/tab-label.cpp
   src/ui/tab.cpp
   src/ui/view-list-dialog.cpp
   src/ui/view.cpp
+  src/ui/window.cpp
   src/webkit/adblock.cpp
   src/webkit/context.cpp
   src/webkit/hint-context.cpp

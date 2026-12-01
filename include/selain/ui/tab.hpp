@@ -31,7 +31,7 @@
 
 namespace selain::ui
 {
-  class MainWindow;
+  class Window;
 
   /**
    * Node in a closed-tab layout tree: either a view leaf or a binary paned
@@ -103,13 +103,13 @@ namespace selain::ui
      * Returns pointer to the main window where this tab is being displayed, or
      * null pointer if this tab isn't being displayed on a window.
      */
-    MainWindow* get_main_window();
+    Window* get_main_window();
 
     /**
      * Returns pointer to the main window where this tab is being displayed, or
      * null pointer if this tab isn't being displayed on a window.
      */
-    const MainWindow* get_main_window() const;
+    const Window* get_main_window() const;
 
     /**
      * Returns the GTK widget used as label for the tab.

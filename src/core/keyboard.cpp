@@ -26,7 +26,7 @@
 #include <chrono>
 
 #include <selain/core/keyboard.hpp>
-#include <selain/ui/main-window.hpp>
+#include <selain/ui/window.hpp>
 
 namespace selain
 {
@@ -323,7 +323,7 @@ namespace selain::keyboard
 
   static bool
   key_event_normal_mode(
-    ui::MainWindow& window,
+    ui::Window& window,
     guint keyval,
     Gdk::ModifierType state
   )
@@ -395,7 +395,7 @@ namespace selain::keyboard
   }
 
   static bool
-  key_event_insert_mode(ui::MainWindow& window, guint keyval)
+  key_event_insert_mode(ui::Window& window, guint keyval)
   {
     if (keyval == GDK_KEY_Escape)
     {
@@ -409,7 +409,7 @@ namespace selain::keyboard
 
   static bool
   key_event_hint_mode(
-    ui::MainWindow& window,
+    ui::Window& window,
     ui::Tab& tab,
     guint keyval,
     Gdk::ModifierType state

@@ -38,21 +38,21 @@
 #include <selain/application.hpp>
 #include <selain/core/setting.hpp>
 #include <selain/ui/list-dialog.hpp>
-#include <selain/ui/main-window.hpp>
 #include <selain/ui/tab.hpp>
+#include <selain/ui/window.hpp>
 #include <selain/utils/string.hpp>
 #include <selain/utils/url.hpp>
 
 CMRC_DECLARE(selain::rc);
 
 using tab_callback_type = std::function<void(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab&,
   Glib::ustring,
   selain::command::result_callback_type
 )>;
 using tab_method_type = std::function<void(selain::ui::Tab*)>;
-using window_method_type = std::function<void(selain::ui::MainWindow*)>;
+using window_method_type = std::function<void(selain::ui::Window*)>;
 using paste_callback_type = std::function<void(const Glib::ustring&)>;
 
 static void finish(
@@ -69,164 +69,164 @@ static selain::command::callback_type focus_command(const char*);
 
 // Commands that do not require tab.
 static void cmd_bind(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_command(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_echo(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_history(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_history_clear(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_open(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_open_tab(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_open_closed_tab(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_paste_tab(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_quit(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_session_clear(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_session_restore(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_session_save(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_set(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_source(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_tab(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_unbind(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_userscripts_reload(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_version(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 
 // Commands that require tab.
 static void cmd_bookmark(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_execute(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_go_root(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_go_up(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_js(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_login(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_paste(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_scroll(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_split_focus(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_yank(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab&,
   Glib::ustring,
   selain::command::result_callback_type
 );
 static void cmd_zoom(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab&,
   Glib::ustring,
   selain::command::result_callback_type
@@ -363,7 +363,7 @@ static const std::vector<selain::command::Info> list =
   {
     "qall", { "qa" },
     "Closes all tabs.",
-    window_method(&selain::ui::MainWindow::schedule_close)
+    window_method(&selain::ui::Window::schedule_close)
   },
   {
     "quit", { "q" },
@@ -458,7 +458,7 @@ static const std::vector<selain::command::Info> list =
   {
     "view-list", { "vl" },
     "Opens a searchable list of all open views.",
-    window_method(&selain::ui::MainWindow::show_view_list_dialog)
+    window_method(&selain::ui::Window::show_view_list_dialog)
   },
   {
     "vsplit", { "vs", "vsp" },
@@ -540,7 +540,7 @@ split_command(
 namespace selain::ui
 {
   void
-  MainWindow::run_command(
+  Window::run_command(
     const Glib::ustring& command,
     bool interactive,
     const command::result_callback_type& callback
@@ -612,7 +612,7 @@ namespace selain::ui
 
   static void
   run_script_line(
-    MainWindow* window,
+    Window* window,
     const std::vector<Glib::ustring>& lines,
     std::vector<Glib::ustring>::size_type index,
     const command::result_callback_type& callback
@@ -649,7 +649,7 @@ namespace selain::ui
   // TODO: Add possibility to run JavaScript. Detect this either by filename
   // extension or some other hackery.
   void
-  MainWindow::run_script(
+  Window::run_script(
     const std::filesystem::path& path,
     const command::result_callback_type& callback
   )
@@ -691,7 +691,7 @@ static selain::command::callback_type
 switch_mode(selain::Mode mode)
 {
   return [mode](
-    selain::ui::MainWindow& window,
+    selain::ui::Window& window,
     Glib::ustring,
     selain::command::result_callback_type callback
   )
@@ -705,7 +705,7 @@ static selain::command::callback_type
 require_tab(const tab_callback_type& callback)
 {
   return [callback](
-    selain::ui::MainWindow& window,
+    selain::ui::Window& window,
     Glib::ustring args,
     selain::command::result_callback_type result_callback
   )
@@ -723,7 +723,7 @@ static selain::command::callback_type
 tab_method(const tab_method_type& callback)
 {
   return [callback](
-    selain::ui::MainWindow& window,
+    selain::ui::Window& window,
     Glib::ustring,
     selain::command::result_callback_type result_callback
   )
@@ -743,7 +743,7 @@ tab_reload(bool force)
 {
   return require_tab(
     [force](
-      selain::ui::MainWindow&,
+      selain::ui::Window&,
       selain::ui::Tab& tab,
       Glib::ustring,
       selain::command::result_callback_type callback
@@ -760,7 +760,7 @@ tab_split(Gtk::Orientation orientation)
 {
   return require_tab(
     [orientation](
-      selain::ui::MainWindow&,
+      selain::ui::Window&,
       selain::ui::Tab& tab,
       Glib::ustring uri,
       selain::command::result_callback_type callback
@@ -776,7 +776,7 @@ static selain::command::callback_type
 window_method(const window_method_type& callback)
 {
   return [callback](
-    selain::ui::MainWindow& window,
+    selain::ui::Window& window,
     Glib::ustring,
     selain::command::result_callback_type result_callback
   )
@@ -791,7 +791,7 @@ focus_command(const char* what)
 {
   return require_tab(
     [what](
-      selain::ui::MainWindow& window,
+      selain::ui::Window& window,
       selain::ui::Tab& tab,
       Glib::ustring,
       selain::command::result_callback_type callback
@@ -829,7 +829,7 @@ focus_command(const char* what)
 
 static void
 do_paste(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   const paste_callback_type& on_uri,
   selain::command::result_callback_type callback
 )
@@ -950,7 +950,7 @@ require_enum_arg(
 
 static void
 cmd_bind(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring args,
   selain::command::result_callback_type callback
 )
@@ -977,7 +977,7 @@ cmd_bind(
 
 static void
 cmd_command(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring args,
   selain::command::result_callback_type callback
 )
@@ -992,7 +992,7 @@ cmd_command(
 
 static void
 cmd_echo(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring args,
   selain::command::result_callback_type callback
 )
@@ -1003,7 +1003,7 @@ cmd_echo(
 
 static void
 cmd_open(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring args,
   selain::command::result_callback_type callback
 )
@@ -1019,7 +1019,7 @@ cmd_open(
 
 static void
 cmd_open_tab(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring args,
   selain::command::result_callback_type callback
 )
@@ -1030,7 +1030,7 @@ cmd_open_tab(
 
 static void
 cmd_open_closed_tab(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring,
   selain::command::result_callback_type callback
 )
@@ -1044,7 +1044,7 @@ cmd_open_closed_tab(
 
 static void
 cmd_session_clear(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring,
   selain::command::result_callback_type callback
 )
@@ -1060,7 +1060,7 @@ cmd_session_clear(
 
 static void
 cmd_session_restore(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring,
   selain::command::result_callback_type callback
 )
@@ -1076,7 +1076,7 @@ cmd_session_restore(
 
 static void
 cmd_session_save(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring,
   selain::command::result_callback_type callback
 )
@@ -1088,7 +1088,7 @@ cmd_session_save(
 
 static void
 cmd_paste_tab(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring,
   selain::command::result_callback_type callback
 )
@@ -1105,7 +1105,7 @@ cmd_paste_tab(
 
 static void
 cmd_quit(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring,
   selain::command::result_callback_type callback
 )
@@ -1121,7 +1121,7 @@ cmd_quit(
 
 static void
 cmd_set(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring args,
   selain::command::result_callback_type callback
 )
@@ -1156,7 +1156,7 @@ cmd_set(
 
 static void
 cmd_source(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring args,
   selain::command::result_callback_type callback
 )
@@ -1171,7 +1171,7 @@ cmd_source(
 
 static void
 cmd_tab(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring args,
   selain::command::result_callback_type callback
 )
@@ -1230,7 +1230,7 @@ cmd_tab(
 
 static void
 cmd_unbind(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring args,
   selain::command::result_callback_type callback
 )
@@ -1251,7 +1251,7 @@ cmd_unbind(
 
 static void
 cmd_userscripts_reload(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring args,
   selain::command::result_callback_type callback
 )
@@ -1269,7 +1269,7 @@ cmd_userscripts_reload(
 
 static void
 cmd_version(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring,
   selain::command::result_callback_type callback
 )
@@ -1297,7 +1297,7 @@ namespace
 }
 
 static bool
-tab_still_open(selain::ui::MainWindow& window, selain::ui::Tab* tab)
+tab_still_open(selain::ui::Window& window, selain::ui::Tab* tab)
 {
   if (!tab)
   {
@@ -1382,7 +1382,7 @@ parse_bookmark_options(Glib::ustring& args)
 
 static void
 show_history(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   selain::ui::Tab* tab,
   bool new_tab,
   const std::vector<selain::HistoryManager::Entry>& entries,
@@ -1445,7 +1445,7 @@ show_history(
 
 static void
 cmd_history(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring args,
   selain::command::result_callback_type callback
 )
@@ -1529,7 +1529,7 @@ cmd_history(
 
 static void
 cmd_history_clear(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   Glib::ustring args,
   selain::command::result_callback_type callback
 )
@@ -1570,7 +1570,7 @@ cmd_history_clear(
 
 static void
 show_bookmarks(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   selain::ui::Tab* tab,
   bool new_tab,
   const std::vector<selain::BookmarkManager::Entry>& bookmarks,
@@ -1638,7 +1638,7 @@ show_bookmarks(
 static void
 open_bookmarks(
   const Glib::RefPtr<selain::BookmarkManager>& manager,
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   selain::ui::Tab& tab,
   bool new_tab,
   const std::vector<Glib::ustring>& keywords,
@@ -1694,7 +1694,7 @@ open_bookmarks(
 static void
 add_current_page(
   const Glib::RefPtr<selain::BookmarkManager>& manager,
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   selain::ui::Tab& tab,
   const std::vector<Glib::ustring>& tags,
   selain::command::result_callback_type callback
@@ -1748,7 +1748,7 @@ add_current_page(
 
 static void
 cmd_bookmark(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   selain::ui::Tab& tab,
   Glib::ustring args,
   selain::command::result_callback_type callback
@@ -1792,7 +1792,7 @@ cmd_bookmark(
 
 static void
 cmd_execute(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   selain::ui::Tab& tab,
   Glib::ustring args,
   selain::command::result_callback_type callback
@@ -1852,7 +1852,7 @@ cmd_execute(
 
 static void
 cmd_js(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   selain::ui::Tab& tab,
   Glib::ustring args,
   selain::command::result_callback_type callback
@@ -1894,7 +1894,7 @@ cmd_js(
 
 static void
 fill_login_entry(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   selain::ui::Tab* tab,
   const Glib::ustring& entry,
   selain::PasswordManager::FillMode mode,
@@ -2041,7 +2041,7 @@ parse_login_fill_mode(Glib::ustring& args)
 
 static void
 cmd_login(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   selain::ui::Tab& tab,
   Glib::ustring args,
   selain::command::result_callback_type callback
@@ -2138,7 +2138,7 @@ cmd_login(
 
 static void
 cmd_go_root(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab& tab,
   Glib::ustring,
   selain::command::result_callback_type callback
@@ -2156,7 +2156,7 @@ cmd_go_root(
 
 static void
 cmd_go_up(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab& tab,
   Glib::ustring,
   selain::command::result_callback_type callback
@@ -2174,7 +2174,7 @@ cmd_go_up(
 
 static void
 cmd_paste(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   selain::ui::Tab& tab,
   Glib::ustring,
   selain::command::result_callback_type callback
@@ -2192,7 +2192,7 @@ cmd_paste(
 
 static void
 cmd_scroll(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab& tab,
   Glib::ustring args,
   selain::command::result_callback_type callback
@@ -2242,7 +2242,7 @@ cmd_scroll(
 
 static void
 cmd_split_focus(
-  selain::ui::MainWindow&,
+  selain::ui::Window&,
   selain::ui::Tab& tab,
   Glib::ustring args,
   selain::command::result_callback_type callback
@@ -2276,7 +2276,7 @@ cmd_split_focus(
 
 static void
 cmd_yank(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   selain::ui::Tab& tab,
   Glib::ustring,
   selain::command::result_callback_type callback
@@ -2297,7 +2297,7 @@ cmd_yank(
 
 static void
 cmd_zoom(
-  selain::ui::MainWindow& window,
+  selain::ui::Window& window,
   selain::ui::Tab& tab,
   Glib::ustring args,
   selain::command::result_callback_type callback

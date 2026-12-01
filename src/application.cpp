@@ -23,7 +23,6 @@
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
-#include "selain/core/history-manager.hpp"
 #include <cstdlib>
 #include <format>
 #include <iostream>
@@ -38,13 +37,13 @@
 #if defined(SELAIN_ENABLE_PASS_INTEGRATION)
 # include <selain/integration/pass.hpp>
 #endif
-#include <selain/ui/main-window.hpp>
+#include <selain/ui/window.hpp>
 #include <selain/utils/url.hpp>
 
 namespace selain
 {
   static void show_init_error(
-    ui::MainWindow&,
+    ui::Window&,
     const Glib::ustring&,
     const Glib::ustring&
   );
@@ -76,21 +75,21 @@ namespace selain
     );
   }
 
-  ui::MainWindow*
+  ui::Window*
   Application::get_or_create_window()
   {
     const auto& windows = get_windows();
 
     if (windows.empty())
     {
-      const auto window = Gtk::make_managed<ui::MainWindow>(this);
+      const auto window = Gtk::make_managed<ui::Window>(this);
 
       add_window(*window);
 
       return window;
     }
 
-    return static_cast<ui::MainWindow*>(windows.front());
+    return static_cast<ui::Window*>(windows.front());
   }
 
   int
@@ -102,7 +101,7 @@ namespace selain
     bool show_version = false;
     std::vector<Glib::ustring> args;
     std::vector<Glib::ustring> open_uris;
-    ui::MainWindow* window;
+    ui::Window* window;
 
     if (options)
     {
@@ -176,7 +175,7 @@ namespace selain
   }
 
   void
-  Application::run_init(ui::MainWindow& window)
+  Application::run_init(ui::Window& window)
   {
     const auto path = Glib::build_filename(
       Glib::get_user_config_dir(),
@@ -205,7 +204,7 @@ namespace selain
 
   static void
   show_init_error(
-    ui::MainWindow& window,
+    ui::Window& window,
     const Glib::ustring& path,
     const Glib::ustring& error
   )

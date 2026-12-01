@@ -28,7 +28,6 @@
 #include <unordered_set>
 
 #include <selain/application.hpp>
-#include <selain/core/command.hpp>
 #include <selain/core/session.hpp>
 #include <selain/ui/command-entry.hpp>
 #include <selain/ui/prompt.hpp>
@@ -41,13 +40,13 @@ namespace selain::ui
   class View;
 
   /**
-   * Main window for the browser.
+   * Browser window containing browser tabs.
    */
-  class MainWindow : public Gtk::Window
+  class Window : public Gtk::Window
   {
   public:
-    explicit MainWindow(Application* application);
-    ~MainWindow() override;
+    explicit Window(Application* application);
+    ~Window() override;
 
     /**
      * Returns the browser application that created this window.
@@ -250,7 +249,7 @@ namespace selain::ui
 
     /**
      * Closes the window on the next main-loop idle. Use this from command /
-     * signal handlers so MainWindow is not destroyed mid-callback.
+     * signal handlers so window is not destroyed mid-callback.
      */
     void schedule_close();
 

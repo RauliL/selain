@@ -32,8 +32,8 @@
 #include <inja/inja.hpp>
 
 #include <selain/core/theme.hpp>
-#include <selain/ui/main-window.hpp>
 #include <selain/ui/view.hpp>
+#include <selain/ui/window.hpp>
 #include <selain/utils/string.hpp>
 #include <selain/webkit/hint-context.hpp>
 

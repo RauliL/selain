@@ -29,7 +29,7 @@
 
 namespace selain::ui
 {
-  class MainWindow;
+  class Window;
 }
 
 namespace selain::command
@@ -47,7 +47,7 @@ namespace selain::command
    * command has finished (including any asynchronous work it starts).
    */
   using callback_type = std::function<void(
-    ui::MainWindow& window,
+    ui::Window& window,
     Glib::ustring args,
     result_callback_type callback
   )>;

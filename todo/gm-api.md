@@ -176,9 +176,9 @@ Map to existing Selain facilities.
 
 | API | Backend hook |
 |-----|----------------|
-| `GM.openInTab` | `MainWindow::open_tab` (options: active / insert — document subset) |
+| `GM.openInTab` | `Window::open_tab` (options: active / insert — document subset) |
 | `GM.setClipboard` | `Gtk::Clipboard` / window clipboard (same as yank) |
-| `GM.notification` | `MainWindow::show_info` / notification UI; optional click callback later |
+| `GM.notification` | `Window::show_info` / notification UI; optional click callback later |
 | `GM.registerMenuCommand` | Command palette or `:userscript-menu` / status-bar listing; must be keyboard-reachable |
 
 ### Tasks

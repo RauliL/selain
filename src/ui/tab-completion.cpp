@@ -25,10 +25,8 @@
  */
 #include <algorithm>
 
-#include <selain/core/command.hpp>
-#include <selain/core/setting.hpp>
-#include <selain/ui/main-window.hpp>
 #include <selain/ui/tab-completion.hpp>
+#include <selain/ui/window.hpp>
 #include <selain/utils/string.hpp>
 #include <selain/utils/url.hpp>
 
@@ -173,7 +171,7 @@ namespace selain::ui
   }
 
   void
-  TabCompletion::complete(ui::MainWindow& window, bool reverse)
+  TabCompletion::complete(ui::Window& window, bool reverse)
   {
     auto& entry = window.get_command_entry();
     const auto text = entry.get_text();

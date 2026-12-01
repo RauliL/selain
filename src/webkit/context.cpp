@@ -23,6 +23,8 @@
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
+#include <filesystem>
+
 #include <cmrc/cmrc.hpp>
 
 #include <selain/config.hpp>
@@ -38,6 +40,7 @@
 #endif
 #include <selain/core/theme.hpp>
 #include <selain/webkit/context.hpp>
+#include <selain/webkit/gm-bridge.hpp>
 
 CMRC_DECLARE(selain::rc);
 
@@ -45,6 +48,18 @@ namespace selain::webkit
 {
   static WebKitNetworkSession* create_network_session();
   static void install_scroll_helper(WebKitUserContentManager* manager);
+
+  static std::filesystem::path
+  scripts_data_directory()
+  {
+    return std::filesystem::path(
+      Glib::build_filename(
+        Glib::get_user_config_dir(),
+        "selain",
+        "scripts-data"
+      )
+    );
+  }
 
   Context::ptr
   Context::create()
@@ -57,6 +72,10 @@ namespace selain::webkit
     , m_context(webkit_web_context_new())
     , m_session(create_network_session())
     , m_user_content_manager(webkit_user_content_manager_new())
+    , m_gm_bridge(std::make_unique<GmBridge>(
+        scripts_data_directory(),
+        m_session
+      ))
   {
 #if defined(SELAIN_ENABLE_FINGER)
     protocol::finger::register_schemes(m_context);

@@ -45,6 +45,9 @@ Selain currently supports following commands:
 |`:stop`       |`:s`    |Stops page from loading content.       |
 |`:tab`        |`:t`    |Switches to tab given as 1-based index.|
 |`:unbind`     |        |Remove keyboard binding.               |
+|`:userscript-menu`|`:usm`|Runs a userscript menu command.     |
+|`:userscripts` |`:us`   |Lists installed userscripts.           |
+|`:userscripts-clear-data`|`:uscd`|Deletes stored userscript values.|
 |`:userscripts-reload`|`:usr`|Reloads userscripts from disk.      |
 |`:version`    |`:ve`   |Displays version number of the browser.|
 |`:view-list`  |`:vl`   |Opens a searchable list of all views.  |
@@ -85,8 +88,12 @@ Closed tabs for `X` / `:open-closed-tab` are kept as a multi-level stack in
 `~/.local/share/selain/closed-tabs.json` (up to 25 entries) when `session-save`
 is enabled.
 
-`:userscripts-reload` re-reads GreaseMonkey-style scripts from
-`~/.config/selain/scripts/` and reinstalls them. See [userscripts.md](userscripts.md).
+`:userscripts` lists scripts from `~/.config/selain/scripts/`. Selecting one
+shows its id and the first load warning, if any. `:userscript-menu` runs
+commands registered with `GM.registerMenuCommand` in the current view.
+`:userscripts-clear-data *` deletes every script's stored values;
+`:userscripts-clear-data <name-or-id>` deletes one. `:userscripts-reload`
+re-reads scripts from disk and reinstalls them. See [userscripts.md](userscripts.md).
 
 `:login` looks up the current page host in the [pass](https://www.passwordstore.org/)
 store, decrypts a matching entry, and fills the login form. With one match it

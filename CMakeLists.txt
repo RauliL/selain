@@ -44,6 +44,7 @@ FIND_PACKAGE(PkgConfig)
 
 PKG_CHECK_MODULES(GTKMM gtkmm-4.0 REQUIRED)
 PKG_CHECK_MODULES(WEBKITGTK webkitgtk-6.0 REQUIRED)
+PKG_CHECK_MODULES(LIBSOUP libsoup-3.0 REQUIRED)
 PKG_CHECK_MODULES(SQLITE3 sqlite3 REQUIRED)
 
 INCLUDE(FetchContent)
@@ -85,7 +86,10 @@ CMRC_ADD_RESOURCE_LIBRARY(
 ADD_LIBRARY(
   selain-utils
   STATIC
+  src/userscript/connect.cpp
+  src/userscript/gm-store.cpp
   src/userscript/metadata.cpp
+  src/userscript/prelude.cpp
   src/utils/fs.cpp
   src/utils/json.cpp
   src/utils/string.cpp
@@ -156,6 +160,7 @@ SET(
   src/ui/window.cpp
   src/webkit/adblock.cpp
   src/webkit/context.cpp
+  src/webkit/gm-bridge.cpp
   src/webkit/hint-context.cpp
   src/webkit/settings.cpp
   src/webkit/userscript.cpp
@@ -216,12 +221,14 @@ TARGET_COMPILE_FEATURES(
 TARGET_INCLUDE_DIRECTORIES(
   selain
   PRIVATE
+    ${LIBSOUP_INCLUDE_DIRS}
     ${SQLITE3_INCLUDE_DIRS}
 )
 
 TARGET_COMPILE_OPTIONS(
   selain
   PRIVATE
+    ${LIBSOUP_CFLAGS_OTHER}
     ${SQLITE3_CFLAGS_OTHER}
     $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Werror>
     $<$<CXX_COMPILER_ID:MSVC>:/W4;/WX>
@@ -239,6 +246,7 @@ TARGET_LINK_LIBRARIES(
     selain-utils
     inja
     selain::rc
+    ${LIBSOUP_LIBRARIES}
     ${SQLITE3_LIBRARIES}
 )
 

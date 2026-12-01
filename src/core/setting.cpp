@@ -33,7 +33,6 @@
 #include <selain/core/session.hpp>
 #include <selain/core/setting.hpp>
 #include <selain/webkit/adblock.hpp>
-#include <selain/webkit/userscript.hpp>
 
 namespace
 {
@@ -400,8 +399,14 @@ namespace selain
       session::set_save_enabled
     );
     m_setting_mapping["userscripts"] = std::make_shared<BoolSetting>(
-      webkit::userscript::is_enabled,
-      webkit::userscript::set_enabled
+      [this]()
+      {
+        return m_web_context->get_userscripts_enabled();
+      },
+      [this](bool enabled)
+      {
+        m_web_context->set_userscripts_enabled(enabled);
+      }
     );
 
     #define WK_BOOL_SETTING(name) \

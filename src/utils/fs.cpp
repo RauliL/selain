@@ -23,45 +23,26 @@
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
-#pragma once
+#include <fstream>
+#include <sstream>
 
-#include <filesystem>
+#include <selain/utils/fs.hpp>
 
-#include <webkit/webkit.h>
-
-namespace selain::webkit::userscript
+namespace selain::utils::fs
 {
-  /**
-   * Directory under the user config dir that holds userscripts
-   * (`~/.config/selain/scripts` by default).
-   */
-  std::filesystem::path scripts_directory();
+  std::string
+  read_file(const std::filesystem::path& path)
+  {
+    std::ifstream input(path, std::ios::binary);
+    std::ostringstream buffer;
 
-  /**
-   * Loads installable GreaseMonkey-style scripts from the scripts directory
-   * and adds them to @p manager when userscripts are enabled (the default).
-   */
-  void initialize(::WebKitUserContentManager* manager);
+    if (!input)
+    {
+      return {};
+    }
+    buffer << input.rdbuf();
+    input.close();
 
-  /**
-   * Removes previously installed userscripts and reloads from disk.
-   */
-  void reload(::WebKitUserContentManager* manager);
-
-  /**
-   * Releases installed userscripts. Safe if initialize was never called.
-   */
-  void shutdown();
-
-  /**
-   * Whether userscripts are applied. Defaults to true.
-   */
-  bool is_enabled();
-
-  /**
-   * Enables or disables userscript injection on the manager passed to
-   * initialize. Parsed scripts are kept so toggling back on does not re-read
-   * files from disk.
-   */
-  void set_enabled(bool enabled);
+    return buffer.str();
+  }
 }

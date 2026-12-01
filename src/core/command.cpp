@@ -42,7 +42,6 @@
 #include <selain/ui/tab.hpp>
 #include <selain/utils/string.hpp>
 #include <selain/utils/url.hpp>
-#include <selain/webkit/userscript.hpp>
 
 CMRC_DECLARE(selain::rc);
 
@@ -1263,7 +1262,7 @@ cmd_userscripts_reload(
     return;
   }
 
-  selain::webkit::userscript::reload(nullptr);
+  window.get_application().get_web_context()->reload_userscripts();
   window.show_info("Userscripts reloaded.");
   finish(callback);
 }

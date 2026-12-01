@@ -49,13 +49,37 @@ namespace selain::webkit
      */
     WebKitWebView* create_web_view();
 
+    /**
+     * Returns `true` if userscripts are currently enabled in this context.
+     */
+    inline bool get_userscripts_enabled() const
+    {
+      return m_userscripts_enabled;
+    }
+
+    /**
+     * Enables or disables userscript injection for this context. Parsed
+     * scripts are kept so toggling back on does not re-read files from disk.
+     */
+    void set_userscripts_enabled(bool enabled);
+
+    /**
+     * Removes previously installed userscripts from @p context and reloads
+     * them from disk.
+     */
+    void reload_userscripts();
+
   private:
     explicit Context();
     ~Context() override;
+
+    void clear_userscripts();
 
   private:
     WebKitWebContext* m_context;
     WebKitNetworkSession* m_session;
     WebKitUserContentManager* m_user_content_manager;
+    std::vector<WebKitUserScript*> m_userscripts;
+    bool m_userscripts_enabled{true};
   };
 }

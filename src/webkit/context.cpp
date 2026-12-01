@@ -39,7 +39,6 @@
 #include <selain/core/theme.hpp>
 #include <selain/webkit/adblock.hpp>
 #include <selain/webkit/context.hpp>
-#include <selain/webkit/userscript.hpp>
 
 CMRC_DECLARE(selain::rc);
 
@@ -73,12 +72,12 @@ namespace selain::webkit
     theme::initialize();
     install_scroll_helper(m_user_content_manager);
     adblock::initialize(m_user_content_manager);
-    userscript::initialize(m_user_content_manager);
+    reload_userscripts();
   }
 
   Context::~Context()
   {
-    userscript::shutdown();
+    clear_userscripts();
     adblock::shutdown();
     g_clear_object(&m_session);
     g_clear_object(&m_context);

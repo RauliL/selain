@@ -1,0 +1,15 @@
+GLIBC_2.2.5 {
+  global:
+    execve;
+    execv;
+    execvp;
+};
+GLIBC_2.11 {
+  global:
+    execvpe;
+};
+GLIBC_2.15 {
+  global:
+    posix_spawn;
+    posix_spawnp;
+};

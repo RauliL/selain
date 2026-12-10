@@ -1,5 +1,6 @@
 /.cache
 /.vscode
 /build
+/dist
 /include/selain/config.hpp
 /selain.desktop

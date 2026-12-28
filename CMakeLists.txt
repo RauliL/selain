@@ -29,6 +29,26 @@ OPTION(
 )
 
 OPTION(SELAIN_BUILD_TESTS "Build unit tests" ON)
+OPTION(SELAIN_ENABLE_COVERAGE "Instrument the test build with gcov" OFF)
+
+# Compile flags stay private so only this target's objects are instrumented.
+# The link flag is public so executables that consume a static library pick up
+# libgcov without compiling a second copy of sources they build themselves.
+FUNCTION(selain_apply_coverage target)
+  IF(NOT SELAIN_ENABLE_COVERAGE)
+    RETURN()
+  ENDIF()
+  TARGET_COMPILE_OPTIONS(
+    ${target}
+    PRIVATE
+      $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:--coverage;-O0;-g>
+  )
+  TARGET_LINK_OPTIONS(
+    ${target}
+    PUBLIC
+      $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:--coverage>
+  )
+ENDFUNCTION()
 
 CONFIGURE_FILE(
   "${CMAKE_CURRENT_SOURCE_DIR}/include/selain/config.hpp.in"
@@ -135,6 +155,8 @@ TARGET_LINK_LIBRARIES(
     ${GTKMM_LIBRARIES}
     ${WEBKITGTK_LIBRARIES}
 )
+
+SELAIN_APPLY_COVERAGE(selain-utils)
 
 SET(
   SELAIN_SOURCES

@@ -25,6 +25,8 @@
  */
 #pragma once
 
+#include <string>
+
 #include <gtkmm.h>
 
 #include <selain/webkit/context.hpp>
@@ -190,6 +192,27 @@ namespace selain::ui
      */
     void handle_mouse_target_changed(WebKitHitTestResult* hit_test_result);
 
+    /** Marks the start of a new main-frame load. */
+    void note_load_started();
+
+    /**
+     * Renders the current main-frame document when a custom MIME renderer
+     * accepts it. Safe to call after every successful load.
+     */
+    void render_custom_document_if_needed();
+
+    /**
+     * Replaces the current document with @p html when @p uri and @p load_id
+     * still match the active load.
+     */
+    void apply_rendered_document(
+      const Glib::ustring& uri,
+      unsigned load_id,
+      const std::string& html
+    );
+
+    unsigned get_load_id() const;
+
   protected:
     bool on_key_pressed(guint keyval, guint keycode, Gdk::ModifierType state);
     void on_click_pressed(int n_press, double x, double y);
@@ -202,6 +225,7 @@ namespace selain::ui
     Glib::ustring m_permanent_status;
     Glib::ustring m_last_history_uri;
     int m_gemini_redirect_hops = 0;
+    unsigned m_load_id = 0;
     bool m_mouse_over_editable = false;
   };
 }

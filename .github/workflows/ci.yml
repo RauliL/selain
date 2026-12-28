@@ -90,3 +90,108 @@ jobs:
       - name: Show ccache stats
         if: always()
         run: ccache --show-stats
+
+  coverage:
+    runs-on: ubuntu-24.04
+
+    env:
+      APT_CACHE_DIR: ${{ github.workspace }}/.apt-cache
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPRESS: "1"
+      CCACHE_MAXSIZE: 500M
+      FETCHCONTENT_BASE_DIR: ${{ github.workspace }}/.deps
+      # Reuse populated FetchContent trees from cache without re-querying remotes.
+      FETCHCONTENT_UPDATES_DISCONNECTED: "ON"
+      DEBIAN_FRONTEND: noninteractive
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache apt package archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.APT_CACHE_DIR }}
+          key: apt-${{ runner.os }}-ubuntu-24.04-gtkmm4-webkit6-${{ hashFiles('.github/workflows/ci.yml') }}
+          restore-keys: |
+            apt-${{ runner.os }}-ubuntu-24.04-gtkmm4-webkit6-
+
+      - name: Cache FetchContent dependencies
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.FETCHCONTENT_BASE_DIR }}
+          key: fetchcontent-${{ runner.os }}-inja-v3.5.0-catch2-v3.16.1-${{ hashFiles('CMakeLists.txt', 'tests/CMakeLists.txt') }}
+          restore-keys: |
+            fetchcontent-${{ runner.os }}-inja-v3.5.0-catch2-v3.16.1-
+            fetchcontent-${{ runner.os }}-
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-coverage-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'tests/CMakeLists.txt', 'src/**', 'include/**', 'tests/**') }}
+          restore-keys: |
+            ccache-coverage-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: |
+          mkdir -p "${APT_CACHE_DIR}"
+          sudo apt-get update
+          sudo apt-get -o Dir::Cache::Archives="${APT_CACHE_DIR}" \
+            install -y --no-install-recommends \
+            build-essential \
+            ccache \
+            cmake \
+            gcovr \
+            ninja-build \
+            pkg-config \
+            libgtkmm-4.0-dev \
+            libwebkitgtk-6.0-dev
+          sudo chown -R "$(id -u):$(id -g)" "${APT_CACHE_DIR}"
+
+      - name: Configure ccache
+        run: |
+          ccache --set-config=compression=true
+          ccache --zero-stats
+          echo "/usr/lib/ccache" >> "$GITHUB_PATH"
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DSELAIN_BUILD_TESTS=ON \
+            -DSELAIN_ENABLE_COVERAGE=ON \
+            -DSELAIN_FETCHCONTENT_BASE_DIR="${FETCHCONTENT_BASE_DIR}"
+
+      - name: Build
+        run: cmake --build build --target selain-tests --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Coverage report
+        run: |
+          gcovr --root . \
+            --filter 'src/' \
+            --filter 'include/' \
+            --exclude 'include/selain/config\.hpp' \
+            --exclude-directories '_deps' \
+            --lcov build/coverage.lcov \
+            --print-summary \
+            build
+          # gcovr 7.2 writes absolute SF paths. Coveralls matches paths relative
+          # to the repository root.
+          sed -i "s|^SF:${GITHUB_WORKSPACE}/|SF:|" build/coverage.lcov
+
+      - name: Upload coverage to Coveralls
+        uses: coverallsapp/github-action@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          file: build/coverage.lcov
+          format: lcov
+
+      - name: Show ccache stats
+        if: always()
+        run: ccache --show-stats

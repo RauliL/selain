@@ -25,6 +25,7 @@
  */
 #include <array>
 
+#include <selain/format/gemtext.hpp>
 #include <selain/format/json.hpp>
 #include <selain/format/mime.hpp>
 
@@ -35,6 +36,11 @@ namespace selain::format::mime
       selain::format::json::is_mime_type,
       selain::format::json::max_body_bytes,
       selain::format::json::render,
+    },
+    Renderer{
+      selain::format::gemtext::is_mime_type,
+      selain::format::gemtext::max_body_bytes,
+      selain::format::gemtext::render,
     },
   };
 

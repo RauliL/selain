@@ -55,6 +55,14 @@ TEST_CASE("mime renderer lookup", "[format::mime]")
 
   REQUIRE(json != nullptr);
   REQUIRE(json->matches("application/ld+json"));
+  REQUIRE_FALSE(json->matches("text/gemini"));
+
+  const auto* gemtext = selain::format::mime::find("text/gemini");
+
+  REQUIRE(gemtext != nullptr);
+  REQUIRE(gemtext->matches("text/gemini; charset=utf-8"));
+  REQUIRE(gemtext->matches(" Text/Gemini "));
+  REQUIRE_FALSE(gemtext->matches("text/plain"));
   REQUIRE(selain::format::mime::find("text/html") == nullptr);
   REQUIRE(selain::format::mime::find("text/plain") == nullptr);
 }

@@ -23,11 +23,22 @@
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
+#include <glib.h>
+
 #include <selain/core/theme.hpp>
+#include <selain/format/gemtext.hpp>
 #include <selain/utils/string.hpp>
 
 namespace selain::format::gemtext
 {
+  bool
+  is_mime_type(std::string_view mime_type)
+  {
+    return utils::string::ascii_lower(
+      utils::string::mime_type_without_parameters(mime_type)
+    ) == "text/gemini";
+  }
+
   static std::string
   resolve_link(std::string_view base_uri, std::string_view link)
   {
@@ -69,15 +80,23 @@ namespace selain::format::gemtext
     html << "<pre>" << utils::string::html_escape(text) << "</pre>\n";
   }
 
-  /**
-   * Converts Gemini markup (text/gemini) into a self-contained HTML document.
-   *
-   * @param gemtext Raw gemtext body.
-   * @param base_uri Absolute URI of the document, used to resolve relative links.
-   */
-  std::string
+  std::optional<std::string>
   render(std::string_view source, std::string_view base_uri)
   {
+    if (source.size() > max_body_bytes)
+    {
+      return std::nullopt;
+    }
+    if (!source.empty()
+        && !g_utf8_validate(
+          source.data(),
+          static_cast<gssize>(source.size()),
+          nullptr
+        ))
+    {
+      return std::nullopt;
+    }
+
     using selain::utils::string::html_escape;
     using selain::utils::string::starts_with;
     using selain::utils::string::trim_start;

@@ -19,6 +19,7 @@ ADD_EXECUTABLE(
   userscript_metadata_test.cpp
   utils_test.cpp
   ${CMAKE_SOURCE_DIR}/src/core/theme.cpp
+  ${CMAKE_SOURCE_DIR}/src/format/gemtext.cpp
   ${CMAKE_SOURCE_DIR}/src/format/json.cpp
   ${CMAKE_SOURCE_DIR}/src/format/mime.cpp
 )

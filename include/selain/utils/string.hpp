@@ -177,6 +177,77 @@ namespace selain::utils::string
   }
 
   /**
+   * Returns @p text with ASCII letters folded to lower case. Other bytes are
+   * left unchanged.
+   */
+  inline std::string
+  ascii_lower(std::string_view text)
+  {
+    std::string out;
+
+    out.resize(text.size());
+    for (std::size_t i = 0; i < text.size(); ++i)
+    {
+      out[i] = static_cast<char>(
+        std::tolower(static_cast<unsigned char>(text[i]))
+      );
+    }
+
+    return out;
+  }
+
+  /**
+   * Returns true when @p text begins with @p prefix, ignoring ASCII case.
+   */
+  inline bool
+  starts_with_ci(std::string_view text, std::string_view prefix)
+  {
+    if (text.size() < prefix.size())
+    {
+      return false;
+    }
+
+    for (std::size_t i = 0; i < prefix.size(); ++i)
+    {
+      const auto a = static_cast<unsigned char>(text[i]);
+      const auto b = static_cast<unsigned char>(prefix[i]);
+
+      if (std::tolower(a) != std::tolower(b))
+      {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  /**
+   * Returns the media type from @p mime_type, without parameters such as
+   * charset, and without surrounding spaces.
+   */
+  inline std::string_view
+  mime_type_without_parameters(std::string_view mime_type)
+  {
+    const auto end = mime_type.find(';');
+    auto type = end == std::string_view::npos
+      ? mime_type
+      : mime_type.substr(0, end);
+
+    while (!type.empty()
+            && (type.front() == ' ' || type.front() == '\t'))
+    {
+      type.remove_prefix(1);
+    }
+    while (!type.empty()
+            && (type.back() == ' ' || type.back() == '\t'))
+    {
+      type.remove_suffix(1);
+    }
+
+    return type;
+  }
+
+  /**
     * Truncates @p input to at most @p max_length characters, appending an
     * ellipsis (…) when truncation occurs. @p max_length includes the ellipsis
     * character. Returns @p input unchanged when it already fits, or an empty

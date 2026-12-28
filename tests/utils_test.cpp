@@ -30,7 +30,10 @@
 #include <selain/utils/string.hpp>
 #include <selain/utils/url.hpp>
 
+using selain::utils::string::ascii_lower;
 using selain::utils::string::ellipsize;
+using selain::utils::string::mime_type_without_parameters;
+using selain::utils::string::starts_with_ci;
 using selain::utils::string::fuzzy_match_score;
 using selain::utils::string::html_escape;
 using selain::utils::string::is_blank;
@@ -85,6 +88,16 @@ TEST_CASE("ellipsize", "[utils::string]")
   REQUIRE(ellipsize(Glib::ustring("hello"), 0) == "");
   REQUIRE(ellipsize(Glib::ustring(""), 10) == "");
   REQUIRE(ellipsize(Glib::ustring("äöåxyz"), 4) == "äöå…");
+}
+
+TEST_CASE("ascii_lower and mime type helpers", "[utils::string]")
+{
+  REQUIRE(ascii_lower("Text/Gemini") == "text/gemini");
+  REQUIRE(ascii_lower("") == "");
+  REQUIRE(starts_with_ci("Text/Plain", "text/"));
+  REQUIRE_FALSE(starts_with_ci("application/json", "text/"));
+  REQUIRE(mime_type_without_parameters(" text/gemini; charset=utf-8 ") == "text/gemini");
+  REQUIRE(mime_type_without_parameters("application/json") == "application/json");
 }
 
 TEST_CASE("html_escape", "[utils::string]")

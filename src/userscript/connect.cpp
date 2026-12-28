@@ -23,32 +23,18 @@
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
-#include <cctype>
 #include <optional>
 
 #include <glib.h>
 
 #include <selain/userscript/connect.hpp>
+#include <selain/utils/string.hpp>
 
 namespace selain::userscript
 {
   namespace
   {
-    std::string
-    ascii_lower(std::string_view value)
-    {
-      std::string lowered;
-
-      lowered.reserve(value.size());
-      for (const unsigned char character : value)
-      {
-        lowered.push_back(
-          static_cast<char>(std::tolower(character))
-        );
-      }
-
-      return lowered;
-    }
+    using selain::utils::string::ascii_lower;
 
     struct UrlParts
     {

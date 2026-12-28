@@ -34,48 +34,12 @@
 
 namespace selain::format::json
 {
-  static std::string
-  ascii_lower(std::string_view text)
-  {
-    std::string out;
-
-    out.resize(text.size());
-    for (std::size_t i = 0; i < text.size(); ++i)
-    {
-      out[i] = static_cast<char>(
-        std::tolower(static_cast<unsigned char>(text[i]))
-      );
-    }
-
-    return out;
-  }
-
-  static std::string_view
-  mime_type_without_parameters(std::string_view mime_type)
-  {
-    const auto end = mime_type.find(';');
-    auto type = end == std::string_view::npos
-      ? mime_type
-      : mime_type.substr(0, end);
-
-    while (!type.empty()
-            && (type.front() == ' ' || type.front() == '\t'))
-    {
-      type.remove_prefix(1);
-    }
-    while (!type.empty()
-            && (type.back() == ' ' || type.back() == '\t'))
-    {
-      type.remove_suffix(1);
-    }
-
-    return type;
-  }
-
   bool
   is_mime_type(std::string_view mime_type)
   {
-    const auto type = ascii_lower(mime_type_without_parameters(mime_type));
+    const auto type = utils::string::ascii_lower(
+      utils::string::mime_type_without_parameters(mime_type)
+    );
 
     if (type == "application/json" || type == "text/json")
     {

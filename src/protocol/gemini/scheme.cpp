@@ -26,15 +26,11 @@
 #include <format>
 
 #include <selain/core/theme.hpp>
+#include <selain/format/gemtext.hpp>
 #include <selain/protocol/gemini/client.hpp>
 #include <selain/protocol/gemini/scheme.hpp>
 #include <selain/ui/view.hpp>
 #include <selain/utils/string.hpp>
-
-namespace selain::format::gemtext
-{
-  std::string render(std::string_view, std::string_view);
-}
 
 namespace selain::protocol::gemini
 {
@@ -49,43 +45,6 @@ namespace selain::protocol::gemini
       Glib::ustring prompt;
       bool sensitive = false;
     };
-  }
-
-  static std::string
-  mime_type_without_parameters(std::string_view meta)
-  {
-    const auto end = meta.find(';');
-    auto type = end == std::string_view::npos ? meta : meta.substr(0, end);
-
-    while (!type.empty()
-            && (type.back() == ' ' || type.back() == '\t'))
-    {
-      type.remove_suffix(1);
-    }
-
-    return std::string(type);
-  }
-
-  static bool
-  starts_with_ci(std::string_view text, std::string_view prefix)
-  {
-    if (text.size() < prefix.size())
-    {
-      return false;
-    }
-
-    for (std::size_t i = 0; i < prefix.size(); ++i)
-    {
-      const auto a = static_cast<unsigned char>(text[i]);
-      const auto b = static_cast<unsigned char>(prefix[i]);
-
-      if (std::tolower(a) != std::tolower(b))
-      {
-        return false;
-      }
-    }
-
-    return true;
   }
 
   static std::string
@@ -329,26 +288,41 @@ namespace selain::protocol::gemini
     const Response& response
   )
   {
-    auto mime = mime_type_without_parameters(response.meta);
+    auto mime = std::string(
+      utils::string::mime_type_without_parameters(response.meta)
+    );
 
     if (mime.empty())
     {
       mime = "text/gemini";
     }
 
-    if (mime == "text/gemini")
+    if (format::gemtext::is_mime_type(mime))
     {
       const auto html = format::gemtext::render(
         body_as_text(response),
         response.uri
       );
 
-      finish_with_html(request, html);
+      if (!html)
+      {
+        finish_with_html(
+          request,
+          make_error_page(
+            "Cannot display Gemini document",
+            "The response is not valid UTF-8 or is too large."
+          )
+        );
+
+        return;
+      }
+
+      finish_with_html(request, *html);
 
       return;
     }
 
-    if (starts_with_ci(mime, "text/"))
+    if (utils::string::starts_with_ci(mime, "text/"))
     {
       const auto html = theme::render_document(
         mime,

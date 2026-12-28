@@ -23,12 +23,12 @@
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
-#include <cstring>
 #include <format>
 
 #include <selain/config.hpp>
 
 #include <selain/core/theme.hpp>
+#include <selain/format/mime.hpp>
 #include <selain/ui/tab.hpp>
 #include <selain/ui/window.hpp>
 #include <selain/utils/string.hpp>
@@ -45,6 +45,17 @@ namespace selain::keyboard
 
 namespace selain::ui
 {
+  namespace
+  {
+    struct CustomDocumentJob
+    {
+      WebKitWebView* web_view = nullptr;
+      Glib::ustring uri;
+      unsigned load_id = 0;
+      const format::mime::Renderer* renderer = nullptr;
+    };
+  }
+
   static void on_load_changed(
     WebKitWebView*,
     WebKitLoadEvent,
@@ -225,6 +236,168 @@ namespace selain::ui
       gtk_box_remove(GTK_BOX(gobj()), GTK_WIDGET(m_web_view));
     }
     m_web_view = nullptr;
+  }
+
+  void
+  View::note_load_started()
+  {
+    ++m_load_id;
+  }
+
+  unsigned
+  View::get_load_id() const
+  {
+    return m_load_id;
+  }
+
+  static inline bool
+  custom_load_is_current(
+    View* view,
+    const Glib::ustring& uri,
+    unsigned load_id
+  )
+  {
+    return view
+      && view->get_load_id() == load_id
+      && view->get_uri() == uri;
+  }
+
+  static void
+  on_custom_resource_data(
+    GObject* resource_object,
+    GAsyncResult* result,
+    gpointer user_data
+  )
+  {
+    const auto job = std::unique_ptr<CustomDocumentJob>(
+      static_cast<CustomDocumentJob*>(user_data)
+    );
+    GError* error = nullptr;
+    gsize length = 0;
+    auto* data = webkit_web_resource_get_data_finish(
+      WEBKIT_WEB_RESOURCE(resource_object),
+      result,
+      &length,
+      &error
+    );
+    auto* view = View::from_web_view(job->web_view);
+
+    if (error)
+    {
+      g_error_free(error);
+    } else if (
+      data &&
+      job->renderer &&
+      custom_load_is_current(view, job->uri, job->load_id)
+    )
+    {
+      const auto html = job->renderer->render(
+        std::string_view(reinterpret_cast<const char*>(data), length),
+        job->uri.raw()
+      );
+
+      if (html)
+      {
+        const auto uri = job->uri;
+        const auto load_id = job->load_id;
+        auto* web_view = job->web_view;
+        const auto rendered = *html;
+
+        // Apply after this callback returns so WebKit is not asked to
+        // start a new load while it is still finishing the resource.
+        g_object_ref(web_view);
+        Glib::signal_idle().connect_once(
+          [web_view, uri, load_id, rendered]() {
+            if (auto* current = View::from_web_view(web_view))
+            {
+              current->apply_rendered_document(uri, load_id, rendered);
+            }
+            g_object_unref(web_view);
+          }
+        );
+      }
+    }
+    if (data)
+    {
+      g_free(data);
+    }
+    g_object_unref(job->web_view);
+  }
+
+  void
+  View::apply_rendered_document(
+    const Glib::ustring& uri,
+    unsigned load_id,
+    const std::string& html
+  )
+  {
+    if (!m_web_view || !custom_load_is_current(this, uri, load_id))
+    {
+      return;
+    }
+
+    webkit_web_view_load_html(m_web_view, html.c_str(), uri.c_str());
+  }
+
+  void
+  View::render_custom_document_if_needed()
+  {
+    if (!m_web_view)
+    {
+      return;
+    }
+
+    auto* resource = webkit_web_view_get_main_resource(m_web_view);
+
+    if (!resource)
+    {
+      return;
+    }
+
+    auto* response = webkit_web_resource_get_response(resource);
+
+    if (!response)
+    {
+      return;
+    }
+
+    const auto* mime_type = webkit_uri_response_get_mime_type(response);
+    const auto* renderer = mime_type
+      ? format::mime::find(mime_type)
+      : nullptr;
+
+    if (!renderer)
+    {
+      return;
+    }
+
+    const auto content_length = webkit_uri_response_get_content_length(response);
+
+    if (content_length > renderer->max_body_bytes)
+    {
+      return;
+    }
+
+    const auto uri = get_uri();
+
+    if (!uri)
+    {
+      return;
+    }
+
+    auto job = std::make_unique<CustomDocumentJob>();
+
+    job->web_view = m_web_view;
+    job->uri = *uri;
+    job->load_id = m_load_id;
+    job->renderer = renderer;
+    g_object_ref(m_web_view);
+    webkit_web_resource_get_data(
+      resource,
+      nullptr,
+      on_custom_resource_data,
+      job.release()
+    );
   }
 
   View*
@@ -817,6 +990,7 @@ namespace selain::ui
     switch (load_event)
     {
       case WEBKIT_LOAD_STARTED:
+        view->note_load_started();
         if (const auto uri = webkit_web_view_get_uri(web_view))
         {
           if (is_active_view)
@@ -853,6 +1027,7 @@ namespace selain::ui
 
       case WEBKIT_LOAD_FINISHED:
         view->set_status(Glib::ustring());
+        view->render_custom_document_if_needed();
         break;
     }
   }

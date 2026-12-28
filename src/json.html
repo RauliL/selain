@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title }}</title>
+    <style>
+      :root {
+        --selain-window-background: {{ window-background }};
+        --selain-window-foreground: {{ window-foreground }};
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--selain-window-background);
+        color: var(--selain-window-foreground);
+      }
+
+      pre {
+        margin: 0;
+        padding: 1rem 1.15rem 2rem;
+        overflow-x: auto;
+        white-space: pre;
+        font: 14px/1.45 ui-monospace, monospace;
+      }
+
+      .key { color: #83a598; }
+      .string { color: #b8bb26; }
+      .number { color: #d3869b; }
+      .keyword { color: #fabd2f; }
+    </style>
+  </head>
+  <body>
+    <pre>{{ json }}</pre>
+  </body>
+</html>

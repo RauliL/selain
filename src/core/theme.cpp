@@ -162,4 +162,21 @@ namespace selain::theme
 
     return inja::render(std::string(std::begin(tmpl), std::end(tmpl)), data);
   }
+
+  std::string
+  render_json_document(
+    const std::string& title,
+    const std::string& highlighted_json
+  )
+  {
+    auto fs = cmrc::selain::rc::get_filesystem();
+    auto tmpl = fs.open("src/json.html");
+    inja::json data;
+
+    add_theme_colors(data);
+    data["title"] = utils::string::html_escape(title);
+    data["json"] = highlighted_json;
+
+    return inja::render(std::string(std::begin(tmpl), std::end(tmpl)), data);
+  }
 }

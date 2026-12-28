@@ -44,32 +44,10 @@ namespace selain::protocol::gopher
     return "gopher";
   }
 
-  static bool
-  starts_with_ci(std::string_view text, std::string_view prefix)
-  {
-    if (text.size() < prefix.size())
-    {
-      return false;
-    }
-
-    for (std::size_t i = 0; i < prefix.size(); ++i)
-    {
-      const auto a = static_cast<unsigned char>(text[i]);
-      const auto b = static_cast<unsigned char>(prefix[i]);
-
-      if (std::tolower(a) != std::tolower(b))
-      {
-        return false;
-      }
-    }
-
-    return true;
-  }
-
   static std::string
   external_url_from_selector(std::string_view selector)
   {
-    if (starts_with_ci(selector, "URL:"))
+    if (utils::string::starts_with_ci(selector, "URL:"))
     {
       return std::string(selector.substr(4));
     }

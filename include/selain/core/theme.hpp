@@ -42,4 +42,13 @@ namespace selain::theme
     const std::string& title,
     const std::string& body
   );
+
+  /**
+   * Renders a full-width themed page whose body is highlighted JSON HTML.
+   * @p highlighted_json is inserted as-is and must already be escaped.
+   */
+  std::string render_json_document(
+    const std::string& title,
+    const std::string& highlighted_json
+  );
 }

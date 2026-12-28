@@ -15,14 +15,20 @@ LIST(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 ADD_EXECUTABLE(
   selain-tests
   gm_store_test.cpp
+  json_test.cpp
   userscript_metadata_test.cpp
   utils_test.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/theme.cpp
+  ${CMAKE_SOURCE_DIR}/src/format/gemtext.cpp
+  ${CMAKE_SOURCE_DIR}/src/format/json.cpp
+  ${CMAKE_SOURCE_DIR}/src/format/mime.cpp
 )
 
 TARGET_LINK_LIBRARIES(
   selain-tests
   PRIVATE
     selain-utils
+    selain::rc
     Catch2::Catch2WithMain
 )
 

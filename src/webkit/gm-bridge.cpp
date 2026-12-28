@@ -36,6 +36,7 @@
 
 #include <selain/config.hpp>
 #include <selain/userscript/connect.hpp>
+#include <selain/utils/string.hpp>
 #include <selain/userscript/gm-store.hpp>
 #include <selain/userscript/metadata.hpp>
 #include <selain/userscript/prelude.hpp>
@@ -52,20 +53,7 @@ namespace selain::webkit
     constexpr int max_timeout_ms = 60 * 60 * 1000;
 
     using Grant = userscript::Grant;
-
-    std::string
-    ascii_lower(std::string_view value)
-    {
-      std::string lowered;
-
-      lowered.reserve(value.size());
-      for (const unsigned char character : value)
-      {
-        lowered.push_back(static_cast<char>(std::tolower(character)));
-      }
-
-      return lowered;
-    }
+    using selain::utils::string::ascii_lower;
 
     std::string
     ascii_upper(std::string value)

@@ -76,6 +76,7 @@ CMRC_ADD_RESOURCE_LIBRARY(
   NAMESPACE
     selain::rc
   src/document.html
+  src/json.html
   src/theme.css
   src/webkit/find-input.js
   src/webkit/find-search.js
@@ -147,6 +148,8 @@ SET(
   src/core/setting.cpp
   src/core/theme.cpp
   src/format/gemtext.cpp
+  src/format/json.cpp
+  src/format/mime.cpp
   src/main.cpp
   src/ui/command-entry.cpp
   src/ui/context-menu.cpp

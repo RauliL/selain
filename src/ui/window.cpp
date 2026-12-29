@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <filesystem>
 
+#include <selain/ui/download-dialog.hpp>
 #include <selain/ui/view.hpp>
 #include <selain/ui/window.hpp>
 #include <selain/utils/string.hpp>
@@ -758,6 +759,15 @@ namespace selain::ui
       view.grab_focus();
     } else {
       tab->set_active_view(view);
+    }
+  }
+
+  void
+  Window::show_downloads_dialog()
+  {
+    if (const auto manager = m_application->get_download_manager())
+    {
+      show_download_list(*this, *manager);
     }
   }
 

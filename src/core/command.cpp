@@ -94,6 +94,16 @@ static void cmd_history_clear(
   Glib::ustring,
   selain::command::result_callback_type
 );
+static void cmd_downloads(
+  selain::ui::Window&,
+  Glib::ustring,
+  selain::command::result_callback_type
+);
+static void cmd_downloads_clear(
+  selain::ui::Window&,
+  Glib::ustring,
+  selain::command::result_callback_type
+);
 static void cmd_open(
   selain::ui::Window&,
   Glib::ustring,
@@ -269,6 +279,16 @@ static const std::vector<selain::command::Info> list =
     "command", { "c" },
     "Switches to command mode.",
     cmd_command
+  },
+  {
+    "downloads", { "dl" },
+    "Opens the download list.",
+    cmd_downloads
+  },
+  {
+    "downloads-clear", { "dlc" },
+    "Clears finished download history.",
+    cmd_downloads_clear
   },
   {
     "echo", { "ec" },
@@ -1762,6 +1782,54 @@ cmd_history(
       std::move(on_result)
     );
   }
+}
+
+static void
+cmd_downloads(
+  selain::ui::Window& window,
+  Glib::ustring args,
+  selain::command::result_callback_type callback
+)
+{
+  if (!selain::utils::string::trim(args).empty())
+  {
+    finish(callback, "Usage: :downloads");
+    return;
+  }
+  if (!window.get_application().get_download_manager())
+  {
+    finish(callback, "Download manager is not available.");
+    return;
+  }
+
+  window.show_downloads_dialog();
+  finish(callback);
+}
+
+static void
+cmd_downloads_clear(
+  selain::ui::Window& window,
+  Glib::ustring args,
+  selain::command::result_callback_type callback
+)
+{
+  if (!selain::utils::string::trim(args).empty())
+  {
+    finish(callback, "Usage: :downloads-clear");
+    return;
+  }
+
+  const auto& downloads = window.get_application().get_download_manager();
+
+  if (!downloads)
+  {
+    finish(callback, "Download manager is not available.");
+    return;
+  }
+
+  downloads->clear_history();
+  window.show_info("Download history cleared.");
+  finish(callback);
 }
 
 static void

@@ -282,6 +282,7 @@ namespace selain
     bind("<Page_Up>", "scroll page-up");
     bind("yy", "yank");
     bind("zb", "bookmark");
+    bind("zd", "downloads");
     bind("zh", "history");
     bind("zl", "login");
 

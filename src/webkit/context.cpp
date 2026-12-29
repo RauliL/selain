@@ -102,6 +102,12 @@ namespace selain::webkit
     g_clear_object(&m_user_content_manager);
   }
 
+  WebKitNetworkSession*
+  Context::get_network_session()
+  {
+    return m_session;
+  }
+
   WebKitWebView*
   Context::create_web_view()
   {

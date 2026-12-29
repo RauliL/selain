@@ -38,6 +38,7 @@
 #if defined(SELAIN_ENABLE_PASS_INTEGRATION)
 # include <selain/integration/pass.hpp>
 #endif
+#include <selain/ui/download-dialog.hpp>
 #include <selain/ui/window.hpp>
 #include <selain/userscript/runtime.hpp>
 #include <selain/utils/url.hpp>
@@ -84,9 +85,51 @@ namespace selain
     , m_password_manager(integration::pass::PasswordManager::create())
 #endif
     , m_history_manager(HistoryManager::create())
+    , m_download_manager(DownloadManager::create())
     , m_web_context(webkit::Context::create())
     , m_web_settings(webkit::Settings::create())
   {
+    m_download_manager->attach(m_web_context->get_network_session());
+    m_download_manager->set_destination_handler(
+      [this](std::uint64_t id)
+      {
+        auto* window = active_browser_window(*this);
+
+        if (!window)
+        {
+          if (const auto error = m_download_manager->accept_destination(
+                id,
+                m_download_manager->suggested_destination(id)
+              ))
+          {
+            m_download_manager->cancel(id);
+          }
+          return;
+        }
+        ui::prompt_download_destination(
+          *window,
+          *m_download_manager,
+          id
+        );
+      }
+    );
+    m_download_manager->set_notify_handler(
+      [this](const Glib::ustring& message, bool error)
+      {
+        auto* window = active_browser_window(*this);
+
+        if (!window)
+        {
+          return;
+        }
+        if (error)
+        {
+          window->show_error(message);
+        } else {
+          window->show_info(message);
+        }
+      }
+    );
     add_main_option_entry(
       Gio::Application::OptionType::BOOL,
       "version",

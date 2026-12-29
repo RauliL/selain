@@ -269,6 +269,11 @@ namespace selain::ui
     void show_view_list_dialog();
 
     /**
+     * Opens the keyboard-driven download list.
+     */
+    void show_downloads_dialog();
+
+    /**
      * Displays an info message in command entry.
      */
     void show_info(const Glib::ustring& text)

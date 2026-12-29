@@ -116,6 +116,37 @@ namespace
     }
   };
 
+  struct DownloadDirectorySetting : selain::setting::Setting
+  {
+    Glib::ustring get(const selain::Application& application) const override
+    {
+      const auto downloads = application.get_download_manager();
+
+      if (!downloads)
+      {
+        return {};
+      }
+
+      return downloads->download_directory().string();
+    }
+
+    set_result_type set(
+      selain::Application& application,
+      const Glib::ustring& new_value
+    ) override
+    {
+      const auto downloads = application.get_download_manager();
+
+      if (!downloads)
+      {
+        return Glib::ustring("Download manager is not available.");
+      }
+      downloads->set_download_directory(new_value);
+
+      return std::nullopt;
+    }
+  };
+
   struct HistoryEnabledSetting : selain::setting::Setting
   {
     Glib::ustring get(const selain::Application& application) const override
@@ -387,6 +418,8 @@ namespace selain
     m_setting_mapping["hint-chars"] = std::make_shared<StringSetting>(
       "sadfjklewc"
     );
+    m_setting_mapping["download-directory"] =
+      std::make_shared<DownloadDirectorySetting>();
     m_setting_mapping["history"] = std::make_shared<HistoryEnabledSetting>();
     m_setting_mapping["homepage"] = std::make_shared<StringSetting>(
       SELAIN_DEFAULT_HOMEPAGE

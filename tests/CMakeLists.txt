@@ -14,11 +14,14 @@ LIST(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 
 ADD_EXECUTABLE(
   selain-tests
+  adblock_engine_test.cpp
   download_path_test.cpp
   gm_store_test.cpp
   json_test.cpp
   userscript_metadata_test.cpp
   utils_test.cpp
+  ${CMAKE_SOURCE_DIR}/src/adblock/easylist.cpp
+  ${CMAKE_SOURCE_DIR}/src/adblock/engine.cpp
   ${CMAKE_SOURCE_DIR}/src/core/download-path.cpp
   ${CMAKE_SOURCE_DIR}/src/core/theme.cpp
   ${CMAKE_SOURCE_DIR}/src/format/gemtext.cpp
@@ -31,7 +34,11 @@ TARGET_LINK_LIBRARIES(
   PRIVATE
     selain-utils
     selain::rc
+    selain-adblock
     Catch2::Catch2WithMain
+    pthread
+    dl
+    m
 )
 
 TARGET_COMPILE_OPTIONS(

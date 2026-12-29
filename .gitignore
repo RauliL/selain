@@ -1,6 +1,7 @@
 /.cache
 /.vscode
 /build
+/rust/selain-adblock/target
 /dist
 /include/selain/config.hpp
 /selain.desktop

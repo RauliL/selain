@@ -25,9 +25,15 @@
  */
 #pragma once
 
+#include <filesystem>
+#include <string>
+#include <string_view>
+#include <vector>
+
 #include <glibmm.h>
 #include <webkit/webkit.h>
 
+#include <selain/adblock/engine.hpp>
 #include <selain/userscript/runtime.hpp>
 
 namespace selain::webkit
@@ -115,12 +121,10 @@ namespace selain::webkit
     void set_adblock_enabled(bool enabled);
 
     /**
-     * Loads one blocklist file and adds the compiled filter when ad blocking
-     * is enabled.
+     * Loads one blocklist file. Safari/WebKit JSON is compiled as a content
+     * filter. EasyList / hosts text rebuilds the adblock-rust engine.
      *
      * @p identifier is the WebKit filter id (typically the file basename).
-     * Loading is asynchronous. Files may be Safari/WebKit content-blocker
-     * JSON, or Adblock Plus / EasyList text (converted automatically).
      */
     void load_blocklist(
       const std::filesystem::path& path,
@@ -132,8 +136,15 @@ namespace selain::webkit
     ~Context() override;
 
     void clear_userscripts();
+    void setup_adblock();
     void load_adblock();
     void clear_adblock();
+    void notify_adblock_web_process();
+    void apply_adblock_engine(selain::adblock::Engine engine);
+    void rebuild_adblock_engine(
+      std::vector<selain::adblock::FilterList> lists,
+      std::string fingerprint
+    );
 
   private:
     WebKitWebContext* m_context;
@@ -144,6 +155,9 @@ namespace selain::webkit
     bool m_userscripts_enabled{true};
     WebKitUserContentFilterStore* m_adblock_store{nullptr};
     std::vector<WebKitUserContentFilter*> m_adblock_filters;
+    WebKitUserScript* m_adblock_cosmetic_script{nullptr};
+    std::string m_adblock_cosmetic_source;
+    selain::adblock::Engine m_adblock_engine;
     bool m_adblock_enabled{true};
   };
 }

@@ -1,7 +1,9 @@
 # Ad blocking
 
-Selain blocks ads and trackers with WebKit’s content filter API
-(`WebKitUserContentFilterStore`), which applies rules at resource-load time.
+Selain blocks ads and trackers with [Brave's adblock-rust](https://github.com/brave/adblock-rust)
+engine. EasyList, Adblock Plus, and hosts lists are matched at request time.
+Safari / WebKit content-blocker JSON is still applied with WebKit’s content
+filter API.
 
 Toggle with `:set adblock=true` / `:set adblock=false` (default is on). Put
 `set adblock=false` in `~/.config/selain/init.selain` to disable at startup.
@@ -19,8 +21,9 @@ loaded when the browser starts. Supported formats:
 
 | Format | Example | Notes |
 |--------|---------|-------|
-| EasyList / Adblock Plus text | `easylist.txt` | Converted to WebKit rules on load. Rules WebKit cannot express are skipped. |
-| Safari / WebKit content-blocker JSON | `easylist.json` | Used as-is. |
+| EasyList / Adblock Plus text | `easylist.txt` | Loaded into the adblock-rust engine. Network rules and cosmetic hiding are applied. |
+| Hosts | `hosts.txt` | Lines such as `0.0.0.0 ads.example`. |
+| Safari / WebKit content-blocker JSON | `easylist.json` | Used as-is with WebKit content filters. |
 
 A minimal starter list:
 
@@ -30,9 +33,15 @@ curl -fsSL -o ~/.config/selain/blocklists/easylist.txt \
   https://easylist.to/easylist/easylist.txt
 ```
 
-Compiled filters are cached under `~/.cache/selain/content-filters/`. Source
-fingerprints live in `~/.cache/selain/blocklists/*.meta` so unchanged lists are
-not reconverted or recompiled on every start.
+The compiled engine is cached under `~/.cache/selain/adblock/`. JSON filters
+are cached under `~/.cache/selain/content-filters/`. Source fingerprints live
+next to those caches so unchanged lists are not rebuilt on every start.
+
+Network requests are cancelled in the WebKit web process before they are sent.
+Cosmetic rules hide matching elements after the page starts loading.
+
+Scriptlet injection (`##+js`), `$redirect`, `$csp`, and `$removeparam` are not
+applied yet.
 
 ## Automatic updates (planned)
 

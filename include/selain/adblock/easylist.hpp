@@ -25,19 +25,17 @@
  */
 #pragma once
 
-#include <string>
 #include <string_view>
 
 namespace selain::adblock
 {
   /**
-   * Converts Adblock Plus / EasyList filter text into Safari/WebKit content
-   * blocker JSON. Rules that cannot be expressed by WebKit are skipped.
-   */
-  std::string easylist_to_content_blocker_json(std::string_view text);
-
-  /**
    * Returns true if @p text looks like content-blocker JSON (a JSON array).
    */
   bool looks_like_content_blocker_json(std::string_view text);
+
+  /**
+   * Returns true if @p text looks like a hosts file rather than EasyList.
+   */
+  bool looks_like_hosts_list(std::string_view text);
 }

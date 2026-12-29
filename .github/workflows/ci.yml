@@ -66,6 +66,11 @@ jobs:
             libwebkitgtk-6.0-dev
           sudo chown -R "$(id -u):$(id -g)" "${APT_CACHE_DIR}"
 
+      - name: Install Rust
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
       - name: Configure ccache
         run: |
           ccache --set-config=compression=true
@@ -148,6 +153,11 @@ jobs:
             libgtkmm-4.0-dev \
             libwebkitgtk-6.0-dev
           sudo chown -R "$(id -u):$(id -g)" "${APT_CACHE_DIR}"
+
+      - name: Install Rust
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       - name: Configure ccache
         run: |

@@ -1086,6 +1086,18 @@ namespace selain::ui
       return TRUE;
     }
 
+    // A cancelled load usually means another navigation already started, such
+    // as YouTube reloading with ?themeRefresh=1. Replacing the view with an
+    // error document would cancel that follow-up load.
+    if (
+      error &&
+      error->domain == WEBKIT_NETWORK_ERROR &&
+      error->code == WEBKIT_NETWORK_ERROR_CANCELLED
+    )
+    {
+      return TRUE;
+    }
+
     const auto html = theme::render_document(
       "Error",
       std::format(

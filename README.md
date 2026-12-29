@@ -13,8 +13,8 @@ addon that provided similar user interface to Firefox.
 - GreaseMonkey-style userscripts from `~/.config/selain/scripts/`
   (`GM.*` grants, storage, and `GM.xmlHttpRequest`; see
   [doc/userscripts.md](doc/userscripts.md)).
-- Ad blocking via WebKit content filters (EasyList and other lists in
-  `~/.config/selain/blocklists/`; see [doc/adblock.md](doc/adblock.md)).
+- Ad blocking via Brave's adblock-rust engine (EasyList, hosts, and other lists
+  in `~/.config/selain/blocklists/`; see [doc/adblock.md](doc/adblock.md)).
 - [Finger](https://datatracker.ietf.org/doc/html/rfc1288) protocol support
   (`finger://`).
 - [Gemini](https://geminiprotocol.net/) protocol support (`gemini://`).
@@ -34,12 +34,17 @@ Selain requires these libraries to be installed:
 - [WebKitGTK]
 - [SQLite3]
 
-You also need [CMake] to compile this application. On Ubuntu, all of these can
-be installed with following command:
+You also need [CMake] and Rust (`rustc` 1.85 or newer, plus `cargo`) to compile
+this application. adblock-rust is MPL-2.0 and is linked unmodified; its sources
+are fetched by Cargo from crates.io. On Ubuntu, the GTK/WebKit packages can be
+installed with:
 
 ```shell
 sudo apt install libgtkmm-4.0-dev libwebkitgtk-6.0-dev libsqlite3-dev cmake build-essential
 ```
+
+Install Rust with [rustup](https://rustup.rs/) if the distribution package is
+older than 1.85.
 
 After dependencies have been installed, you can compile the application like
 this:

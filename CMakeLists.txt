@@ -64,8 +64,15 @@ FIND_PACKAGE(PkgConfig)
 
 PKG_CHECK_MODULES(GTKMM gtkmm-4.0 REQUIRED)
 PKG_CHECK_MODULES(WEBKITGTK webkitgtk-6.0 REQUIRED)
+PKG_CHECK_MODULES(
+  WEBKITGTK_WEB_PROCESS
+  webkitgtk-web-process-extension-6.0
+  REQUIRED
+)
 PKG_CHECK_MODULES(LIBSOUP libsoup-3.0 REQUIRED)
 PKG_CHECK_MODULES(SQLITE3 sqlite3 REQUIRED)
+
+INCLUDE(cmake/SelainAdblockRust.cmake)
 
 INCLUDE(FetchContent)
 INCLUDE(cmake/CMakeRC.cmake)
@@ -102,6 +109,7 @@ CMRC_ADD_RESOURCE_LIBRARY(
   src/webkit/find-search.js
   src/webkit/hint-mode.js
   src/webkit/scroll-helper.js
+  src/webkit/adblock-cosmetics.js
 )
 
 ADD_LIBRARY(
@@ -161,6 +169,7 @@ SELAIN_APPLY_COVERAGE(selain-utils)
 SET(
   SELAIN_SOURCES
   src/adblock/easylist.cpp
+  src/adblock/engine.cpp
   src/application.cpp
   src/core/command.cpp
   src/core/download-manager.cpp
@@ -274,15 +283,77 @@ TARGET_LINK_LIBRARIES(
     selain-utils
     inja
     selain::rc
+    selain-adblock
     ${LIBSOUP_LIBRARIES}
     ${SQLITE3_LIBRARIES}
+    pthread
+    dl
+    m
 )
+
+ADD_LIBRARY(
+  selain-web-process
+  MODULE
+  src/webkit/web-process-extension.cpp
+  src/adblock/engine.cpp
+)
+
+TARGET_COMPILE_FEATURES(
+  selain-web-process
+  PRIVATE
+    cxx_std_20
+)
+
+TARGET_INCLUDE_DIRECTORIES(
+  selain-web-process
+  PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${WEBKITGTK_WEB_PROCESS_INCLUDE_DIRS}
+    ${LIBSOUP_INCLUDE_DIRS}
+)
+
+TARGET_COMPILE_OPTIONS(
+  selain-web-process
+  PRIVATE
+    ${WEBKITGTK_WEB_PROCESS_CFLAGS_OTHER}
+    ${LIBSOUP_CFLAGS_OTHER}
+    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Werror>
+    $<$<CXX_COMPILER_ID:MSVC>:/W4;/WX>
+)
+
+TARGET_LINK_LIBRARIES(
+  selain-web-process
+  PRIVATE
+    selain-adblock
+    ${WEBKITGTK_WEB_PROCESS_LIBRARIES}
+    ${LIBSOUP_LIBRARIES}
+    pthread
+    dl
+    m
+)
+
+SET_TARGET_PROPERTIES(
+  selain-web-process
+  PROPERTIES
+    PREFIX "lib"
+    OUTPUT_NAME "selain-web-process"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+)
+
+ADD_DEPENDENCIES(selain selain-web-process)
 
 INSTALL(
   TARGETS
     selain
   RUNTIME DESTINATION
     bin
+)
+
+INSTALL(
+  TARGETS
+    selain-web-process
+  LIBRARY DESTINATION
+    lib/selain/web-process-extensions
 )
 
 INSTALL(

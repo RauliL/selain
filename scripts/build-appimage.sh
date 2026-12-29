@@ -17,7 +17,7 @@ cd "${ROOT}"
 log() { printf '==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-for cmd in cmake g++ pkg-config patchelf curl; do
+for cmd in cmake g++ pkg-config patchelf curl cargo rustc; do
   command -v "${cmd}" >/dev/null 2>&1 || die "missing required command: ${cmd}"
 done
 
@@ -152,6 +152,9 @@ for helper in WebKitNetworkProcess WebKitWebProcess WebKitGPUProcess; do
   extras+=("${helper_dest}/${helper}")
 done
 extras+=("${helper_dest}/injected-bundle/libwebkitgtkinjectedbundle.so")
+adblock_ext="${APPDIR}/usr/lib/selain/web-process-extensions/libselain-web-process.so"
+[[ -f "${adblock_ext}" ]] || die "missing ${adblock_ext}"
+extras+=("${adblock_ext}")
 if [[ -d "${APPDIR}/usr/lib/gio/modules" ]]; then
   while IFS= read -r -d '' module; do
     extras+=("${module}")
@@ -175,6 +178,7 @@ set_rpath "${helper_dest}/WebKitNetworkProcess" '$ORIGIN/..'
 set_rpath "${helper_dest}/WebKitWebProcess" '$ORIGIN/..'
 set_rpath "${helper_dest}/WebKitGPUProcess" '$ORIGIN/..'
 set_rpath "${helper_dest}/injected-bundle/libwebkitgtkinjectedbundle.so" '$ORIGIN/../..'
+set_rpath "${adblock_ext}" '$ORIGIN/../../..'
 if [[ -d "${APPDIR}/usr/lib/gio/modules" ]]; then
   while IFS= read -r -d '' module; do
     set_rpath "${module}" '$ORIGIN/../..'

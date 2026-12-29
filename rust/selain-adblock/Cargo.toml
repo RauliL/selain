@@ -1,0 +1,18 @@
+[package]
+name = "selain-adblock"
+version = "0.1.0"
+edition = "2021"
+license = "BSD-2-Clause"
+publish = false
+description = "C ABI wrapper around Brave's adblock-rust engine for Selain."
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+adblock = "=0.14.0"
+serde_json = "1.0"
+
+[profile.release]
+lto = true
+codegen-units = 1

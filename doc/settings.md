@@ -21,7 +21,7 @@ accept one of the values listed for that setting.
 
 | Setting         | Description                                            |
 |-----------------|--------------------------------------------------------|
-| `adblock`       | Enable content filters from `~/.config/selain/blocklists` (default `true`). See [adblock.md](adblock.md). |
+| `adblock`       | Enable ad blocking from `~/.config/selain/blocklists` (default `true`). See [adblock.md](adblock.md). |
 | `hint-chars`    | Characters to use for typing hints in hit-a-hint mode. |
 | `download-directory` | Default directory offered when a download starts. Empty uses the system Downloads directory. |
 | `history`       | Record visits in persistent history (default `true`). Stored under `~/.local/share/selain/history.sqlite`. |

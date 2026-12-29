@@ -48,6 +48,8 @@ jobs:
             libwebkitgtk-6.0-dev \
             patchelf \
             pkg-config
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           sudo apt-get install -y --no-install-recommends libgdk-pixbuf-2.0-bin \
             || sudo apt-get install -y --no-install-recommends libgdk-pixbuf2.0-bin
 

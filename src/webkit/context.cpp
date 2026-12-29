@@ -89,6 +89,7 @@ namespace selain::webkit
     // Theme CSS must be loaded before colors are resolved for the sheet.
     theme::initialize();
     install_scroll_helper(m_user_content_manager);
+    setup_adblock();
     load_adblock();
     reload_userscripts();
   }

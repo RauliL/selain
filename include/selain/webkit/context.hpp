@@ -54,6 +54,11 @@ namespace selain::webkit
     WebKitWebView* create_web_view();
 
     /**
+     * Shared network session used by views and downloads.
+     */
+    WebKitNetworkSession* get_network_session();
+
+    /**
      * Returns `true` if userscripts are currently enabled in this context.
      */
     inline bool get_userscripts_enabled() const

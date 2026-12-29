@@ -163,6 +163,8 @@ SET(
   src/adblock/easylist.cpp
   src/application.cpp
   src/core/command.cpp
+  src/core/download-manager.cpp
+  src/core/download-path.cpp
   src/core/history-manager.cpp
   src/core/keyboard.cpp
   src/core/mode.cpp
@@ -175,6 +177,7 @@ SET(
   src/main.cpp
   src/ui/command-entry.cpp
   src/ui/context-menu.cpp
+  src/ui/download-dialog.cpp
   src/ui/list-dialog.cpp
   src/ui/status-bar.cpp
   src/ui/tab-completion.cpp

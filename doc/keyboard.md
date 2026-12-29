@@ -73,6 +73,7 @@ These bindings follow Vim's `Ctrl-W` window commands.
 |---|----------------------------------------|
 |`H` |Go back in session history.            |
 |`L` |Go forward in session history.         |
+|`zd`|Open the download list.                 |
 |`zh`|Open searchable persistent visit history.|
 
 ## Navigating the URL hierarchy

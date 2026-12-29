@@ -8,6 +8,8 @@ Selain currently supports following commands:
 |`:bind`       |        |Add keyboard binding.                  |
 |`:bookmark`   |`:bm`   |Opens or adds bookmarks.               |
 |`:command`    |`:c`    |Switches to command mode.              |
+|`:downloads`  |`:dl`   |Opens the download list.               |
+|`:downloads-clear`|`:dlc`|Clears finished download history.    |
 |`:echo`       |`:ec`   |Displays given arguments as a notification.|
 |`:execute`    |`:ex`   |Evaluates JS; runs result as a command.|
 |`:forward`    |`:f`    |Goes forward in browsing history.      |
@@ -75,6 +77,13 @@ History is stored in `~/.local/share/selain/history.sqlite`. Disable recording
 with `:set history=false`. Default binding: `zh`.
 
 `:history-clear` deletes all stored visits.
+
+`:downloads` opens the download list (default binding: `zd`). In-progress
+downloads can be cancelled; finished files can be opened. When a download
+starts, Selain asks for a destination path (default: the Downloads directory)
+and lets you cancel. `:downloads-clear` removes finished, failed, and cancelled
+entries from history without deleting files. History is stored in
+`~/.local/share/selain/downloads.json`.
 
 `:session-save` writes open tabs (URIs, splits, split ratios, zoom, and focus)
 to `~/.local/share/selain/session.json` immediately. The same file is updated

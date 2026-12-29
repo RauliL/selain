@@ -1041,6 +1041,51 @@ namespace selain::ui
     View* view
   )
   {
+    // Downloads interrupt the frame load; keep the current page instead of
+    // replacing it with an error document.
+    if (
+      error &&
+      error->domain == WEBKIT_POLICY_ERROR &&
+      error->code ==
+        WEBKIT_POLICY_ERROR_FRAME_LOAD_INTERRUPTED_BY_POLICY_CHANGE
+    )
+    {
+      const auto* current_uri = webkit_web_view_get_uri(web_view);
+
+      if (
+        failing_uri &&
+        current_uri &&
+        g_strcmp0(current_uri, failing_uri) == 0 &&
+        webkit_web_view_can_go_back(web_view)
+      )
+      {
+        webkit_web_view_go_back(web_view);
+      }
+      else if (view)
+      {
+        const auto tab = view->get_tab();
+        const auto window = view->get_main_window();
+        const bool is_active_view =
+          tab && tab->get_active_view() == view;
+        const auto title = view->get_title();
+        const auto uri = view->get_uri();
+
+        if (tab && is_active_view)
+        {
+          tab->get_tab_label().set_text(
+            title && !title->empty() ? *title : uri.value_or("Untitled")
+          );
+        }
+        if (window && window->get_active_view() == view)
+        {
+          window->get_status_bar().set_status(uri.value_or(""));
+        }
+        view->set_status(Glib::ustring());
+      }
+
+      return TRUE;
+    }
+
     const auto html = theme::render_document(
       "Error",
       std::format(

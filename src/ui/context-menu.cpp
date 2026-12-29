@@ -512,14 +512,11 @@ namespace selain::ui
         "Open image in vertical split"
       );
       append_separator(menu);
-      // TODO: Re-enable this once we have implemented download management.
-      #if 0
       append_stock(
         menu,
         WEBKIT_CONTEXT_MENU_ACTION_DOWNLOAD_IMAGE_TO_DISK,
         "Save image as"
       );
-      #endif
       append_stock(
         menu,
         WEBKIT_CONTEXT_MENU_ACTION_COPY_IMAGE_TO_CLIPBOARD,
@@ -663,14 +660,11 @@ namespace selain::ui
       );
       g_object_unref(action_bookmark);
 
-      // TODO: Re-enable this once we have implemented download management.
-      #if 0
       append_stock(
         menu,
         WEBKIT_CONTEXT_MENU_ACTION_DOWNLOAD_LINK_TO_DISK,
         "Save link as"
       );
-      #endif
       append_stock(
         menu,
         WEBKIT_CONTEXT_MENU_ACTION_COPY_LINK_TO_CLIPBOARD,
@@ -744,8 +738,6 @@ namespace selain::ui
         open_vertical_label
       );
       append_separator(menu);
-      // TODO: Re-enable this once we have implemented download management.
-      #if 0
       append_stock(
         menu,
         is_video
@@ -753,7 +745,6 @@ namespace selain::ui
           : WEBKIT_CONTEXT_MENU_ACTION_DOWNLOAD_AUDIO_TO_DISK,
         is_video ? "Save video as" : "Save audio as"
       );
-      #endif
       append_stock(
         menu,
         is_video

@@ -73,3 +73,7 @@ window {
 .selain-list-dialog .secondary-label {
   color: @selain-mode-bar-insert-background;
 }
+
+.selain-download-dialog .secondary-label {
+  color: @selain-mode-bar-insert-background;
+}

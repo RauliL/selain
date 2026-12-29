@@ -30,6 +30,7 @@
 
 #include <selain/core/bookmark-manager.hpp>
 #include <selain/core/command.hpp>
+#include <selain/core/download-manager.hpp>
 #include <selain/core/history-manager.hpp>
 #include <selain/core/keyboard.hpp>
 #include <selain/core/password-manager.hpp>
@@ -113,6 +114,22 @@ namespace selain
     inline HistoryManager::const_ptr get_history_manager() const
     {
       return m_history_manager;
+    }
+
+    /**
+     * Returns download manager used by the browser.
+     */
+    inline const DownloadManager::ptr& get_download_manager()
+    {
+      return m_download_manager;
+    }
+
+    /**
+     * Returns download manager used by the browser.
+     */
+    inline DownloadManager::const_ptr get_download_manager() const
+    {
+      return m_download_manager;
     }
 
     /**
@@ -305,6 +322,8 @@ namespace selain
     PasswordManager::ptr m_password_manager;
     /** Optional browsing history manager instance. */
     HistoryManager::ptr m_history_manager;
+    /** Download manager for WebKit downloads and history. */
+    DownloadManager::ptr m_download_manager;
     /** Shared WebKit context for all browser views. */
     webkit::Context::ptr m_web_context;
     /** Shared WebKit settings for all browser views. */

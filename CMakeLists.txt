@@ -54,12 +54,6 @@ CONFIGURE_FILE(
   "${CMAKE_CURRENT_SOURCE_DIR}/include/selain/config.hpp.in"
   "${CMAKE_CURRENT_SOURCE_DIR}/include/selain/config.hpp"
 )
-CONFIGURE_FILE(
-  "${CMAKE_CURRENT_SOURCE_DIR}/selain.desktop.in"
-  "${CMAKE_CURRENT_SOURCE_DIR}/selain.desktop"
-  @ONLY
-)
-
 FIND_PACKAGE(PkgConfig)
 
 PKG_CHECK_MODULES(GTKMM gtkmm-4.0 REQUIRED)

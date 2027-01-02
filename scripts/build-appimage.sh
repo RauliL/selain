@@ -51,7 +51,6 @@ mkdir -p "${TOOLS}" "${ROOT}/dist"
 rm -rf "${WORK}/build" "${APPDIR}"
 
 log "Configuring and building selain ${VERSION}"
-# selain.desktop is generated into the source tree by this configure step.
 cmake -S "${ROOT}" -B "${WORK}/build" \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX=/usr \
